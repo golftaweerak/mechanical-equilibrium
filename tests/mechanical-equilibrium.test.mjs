@@ -1,0 +1,329 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+import { CONCURRENT_PRESETS, solveConcurrentForces, evaluateConcurrentAt, sampleSymmetricTensionCurve } from '../js/core/physics-concurrent.js';
+import { solveHingedBoom, solveOverhangBeam, evaluateOverhangAt, sampleBoomLoadCurve } from '../js/core/physics-torque-boom.js';
+import { solveLadderEquilibrium, evaluateLadderAt, sampleLadderFrictionCurve } from '../js/core/physics-ladder.js';
+import { solvePushBlock, solveTiltBlock, evaluateBlockAt, sampleSlideToppleBoundaries } from '../js/core/physics-slide-topple.js';
+import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, computeDynamicMechanismSummary } from '../js/core/scenarios.js';
+import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from '../js/core/missions.js';
+import { tokenizeCanvasMath, renderOfflineTexToHtml, renderOfflineMixedHtml } from '../js/core/math-render.js';
+import { renderMode1Concurrent } from '../js/render/mode1-concurrent.js';
+import { renderMode2TorqueBoom } from '../js/render/mode2-torque-boom.js';
+import { renderMode3Ladder } from '../js/render/mode3-ladder.js';
+import { renderMode4SlideTopple } from '../js/render/mode4-slide-topple.js';
+import { renderModeDiagram2D } from '../js/render/diagram-2d.js';
+import { renderEquilibriumBarsOnCanvas, renderMiniChart, computeBarSnapshot } from '../js/render/mini-chart.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const shareDir = fs.existsSync(path.join(ROOT, 'share', 'sim-bridge.js'))
+  ? path.join(ROOT, 'share')
+  : path.resolve(ROOT, '..', '..', 'share');
+
+function makeMockCtx() {
+  const counts = { roundRect: 0, fillText: 0, strokeText: 0 };
+  const fills = [];
+  const noop = () => {};
+  const grad = () => ({ addColorStop: noop });
+  return new Proxy(
+    {
+      counts,
+      fills,
+      fillStyle: '',
+      roundRect() { counts.roundRect += 1; },
+      fillRect(x, y, w, h) { fills.push({ style: this.fillStyle, x, y, w, h }); },
+      fillText() { counts.fillText += 1; },
+      strokeText() { counts.strokeText += 1; },
+      measureText(txt) { return { width: String(txt || '').length * 6.5 }; },
+      createLinearGradient: grad,
+      createRadialGradient: grad
+    },
+    {
+      get(target, prop) { return prop in target ? target[prop] : noop; },
+      set(target, prop, value) { target[prop] = value; return true; }
+    }
+  );
+}
+
+test('Mode 1: Concurrent forces, Lami theorem, horizontal rope, snap & 0° singularity guard', () => {
+  const sym = solveConcurrentForces({ ...CONCURRENT_PRESETS['sym-45'], g: 10 });
+  assert.ok(Math.abs(sym.t1 - 50 / Math.SQRT2) < 1e-6);
+  assert.ok(Math.abs(sym.t2 - sym.t1) < 1e-6);
+  assert.equal(sym.isSnapped, false);
+  assert.ok(Math.abs(sym.sumFx) < 1e-6 && Math.abs(sym.sumFy) < 1e-6);
+
+  const asym = solveConcurrentForces({ ...CONCURRENT_PRESETS['asym-30-60'], g: 10 });
+  assert.ok(Math.abs(asym.t2 / asym.t1 - Math.sqrt(3)) < 1e-6);
+  assert.ok(Math.abs(asym.lamiT1 - asym.lamiT2) < 1e-6 && Math.abs(asym.lamiT1 - asym.lamiW) < 1e-6);
+  assert.ok(Math.abs((asym.alphaDeg + asym.betaDeg + asym.gammaDeg) - 360) < 1e-6);
+
+  const horiz = solveConcurrentForces({ ...CONCURRENT_PRESETS['horiz-inclined'], g: 10 });
+  assert.ok(Math.abs(horiz.sumFx) < 1e-6 && Math.abs(horiz.sumFy) < 1e-6);
+  assert.equal(horiz.isSnapped, false);
+
+  const taut = solveConcurrentForces({ ...CONCURRENT_PRESETS['taut-snap'], g: 10 });
+  assert.equal(taut.isSnapped, true);
+  assert.equal(taut.snappedRope, 'both');
+  assert.ok(evaluateConcurrentAt(0.5, CONCURRENT_PRESETS['taut-snap']).dropM > 0);
+
+  const sing = solveConcurrentForces({ massKg: 5, theta1Deg: 0, theta2Deg: 0, tMaxN: 150, g: 10 });
+  assert.ok(Number.isFinite(sing.t1) && Number.isFinite(sing.t2));
+  assert.equal(sing.isSingular, true);
+  assert.equal(sing.isSnapped, true);
+
+  const curve = sampleSymmetricTensionCurve({ massKg: 5, tMaxN: 150, g: 10 }, 40);
+  assert.equal(curve.points.length, 41);
+  assert.ok(curve.thetaBreakDeg > 5 && curve.thetaBreakDeg < 20);
+});
+
+test('Mode 2A & 2B: Hinged boom torque/reactions & overhang tipping (NA = 0)', () => {
+  const boom = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4.0, loadMassKg: 15, loadX: 2.5, wireAngleDeg: 37, g: 10 });
+  assert.ok(Math.abs(boom.tauCCW - boom.tauCW) < 1e-6);
+  assert.ok(Math.abs(boom.Rx - boom.wireT * Math.cos(37 * Math.PI / 180)) < 1e-6);
+  assert.ok(Math.abs(boom.Ry - ((100 + 150) - boom.wireT * Math.sin(37 * Math.PI / 180))) < 1e-6);
+  assert.ok(Math.abs(boom.R - Math.hypot(boom.Rx, boom.Ry)) < 1e-6);
+  assert.equal(boom.supportType, 'pinned-clevis');
+
+  const curve = sampleBoomLoadCurve({ beamMassKg: 10, beamLengthM: 4.0, loadMassKg: 15, wireAngleDeg: 37, g: 10 }, 20);
+  assert.equal(curve.points.length, 21);
+  assert.ok(curve.points[20].wireT > curve.points[0].wireT);
+
+  const stable = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4.0, supportBX: 2.6, loadMassKg: 12, loadX: 2.8, g: 10 });
+  assert.equal(stable.isTipping, false);
+  assert.ok(stable.NA > 0 && Math.abs((stable.NA + stable.NB) - 220) < 1e-6);
+  assert.ok(Math.abs(stable.tauCCW - stable.tauCW) < 1e-6);
+
+  const tip = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4.0, supportBX: 2.6, loadMassKg: 12, loadX: 3.8, g: 10 });
+  assert.equal(tip.isTipping, true);
+  assert.equal(tip.NA, 0);
+  assert.ok(evaluateOverhangAt(0.5, { beamMassKg: 10, beamLengthM: 4.0, supportBX: 2.6, loadMassKg: 12, loadX: 3.8, g: 10 }).tiltDeg > 0);
+});
+
+test('Mode 3: Ladder equilibrium, smooth & rough wall θmin, and constant-length slide', () => {
+  const smooth = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.equal(smooth.isSlipping, false);
+  assert.ok(Math.abs(smooth.nFloor - 720) < 1e-6);
+  assert.ok(Math.abs(Math.tan(smooth.thetaMinDeg * Math.PI / 180) - (smooth.rCM / 0.45)) < 1e-6);
+  assert.ok(Math.abs(smooth.tauCCW - smooth.tauCW) < 1e-6);
+
+  const rough = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 45, muS: 0.45, wallMuS: 0.25, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.equal(rough.isRoughWall, true);
+  assert.ok(rough.thetaMinDeg < smooth.thetaMinDeg);
+  const atRoughCrit = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: rough.thetaMinDeg, muS: 0.45, wallMuS: 0.25, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(Math.abs(atRoughCrit.fsRequired - atRoughCrit.fsMax) < 1e-4, `Rough wall fsRequired (${atRoughCrit.fsRequired}) must equal fsMax (${atRoughCrit.fsMax}) at thetaMin`);
+
+  const snapTaut = computeBarSnapshot({ activeMode: 'mode1', ...CONCURRENT_PRESETS['taut-snap'], g: 9.8 });
+  assert.ok(snapTaut.bars[0].displayVal > 270 && snapTaut.bars[0].clamped === true, 'Mini-chart bar snapshot must preserve true unclamped displayVal');
+
+  const slip = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.8, g: 10 });
+  assert.equal(slip.isSlipping, true);
+  const ev = evaluateLadderAt(0.6, { ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.8, g: 10 });
+  assert.ok(ev.thetaNowDeg < 35);
+  assert.ok(Math.abs(Math.hypot(ev.footX, ev.topY) - 4.0) < 1e-6, 'Ladder length must remain constant during slide');
+
+  const curve = sampleLadderFrictionCurve({ ladderLengthM: 4.0, ladderMassKg: 12, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 }, 24);
+  assert.equal(curve.points.length, 25);
+});
+
+test('Mode 4A & 4B: Push/tilt sliding vs toppling, xN shift, yCrit & boundaries', () => {
+  const pushSlide = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.40, pushForceN: 55, pushHeightM: 0.40, g: 10 });
+  assert.equal(pushSlide.firstFailure, 'slide');
+  assert.equal(pushSlide.regime, 'sliding');
+  assert.ok(Math.abs(pushSlide.yCrit - 1.0) < 1e-6);
+  assert.ok(Math.abs(pushSlide.xN - (55 * 0.40) / 100) < 1e-6);
+
+  const pushTopple = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.80, pushForceN: 60, pushHeightM: 1.40, g: 10 });
+  assert.equal(pushTopple.firstFailure, 'topple');
+  assert.equal(pushTopple.regime, 'toppling');
+  assert.equal(pushTopple.xN, 0.4);
+
+  const tiltTopple = solveTiltBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.70, tiltAngleDeg: 30, g: 10 });
+  assert.equal(tiltTopple.firstFailure, 'topple');
+  assert.equal(tiltTopple.regime, 'toppling');
+  assert.equal(tiltTopple.cgOutsideBase, true);
+
+  const tiltSlide = solveTiltBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.30, tiltAngleDeg: 22, g: 10 });
+  assert.equal(tiltSlide.firstFailure, 'slide');
+  assert.equal(tiltSlide.regime, 'sliding');
+
+  assert.ok(evaluateBlockAt(0.4, { mode4SubView: '4A', blockWidthM: 0.8, blockHeightM: 1.6, blockMassKg: 10, blockMuS: 0.4, pushForceN: 55, pushHeightM: 0.4, g: 10 }).slideDistM > 0);
+  assert.ok(evaluateBlockAt(0.4, { mode4SubView: '4B', blockWidthM: 0.8, blockHeightM: 1.6, blockMassKg: 10, blockMuS: 0.7, tiltAngleDeg: 30, g: 10 }).tipDeg > 0);
+
+  const bnd = sampleSlideToppleBoundaries({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.45, g: 10 }, 24);
+  assert.equal(bnd.points.length, 25);
+});
+
+test('Missions (8): 0/8 at DEFAULT_STATE, 8/8 at solvePatch under g=9.8 & g=10, solve lock & Glossary', () => {
+  assert.equal(LAB_MISSIONS.length, 8);
+  assert.equal(Object.keys(GLOSSARY_TERMS).length, 6);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: false }), false);
+  assert.equal(canUnlockMissionSolve({ attempts: 1, hintViewed: false }), true);
+  assert.equal(canUnlockMissionSolve({ attempts: 0, hintViewed: true }), true);
+
+  const defaultState = {
+    activeMode: 'mode1', mode1SubView: '1A', mode2SubView: '2A', mode3SubView: '3A', mode4SubView: '4A',
+    massKg: 5.0, theta1Deg: 45, theta2Deg: 45, tMaxN: 150,
+    beamMassKg: 10, beamLengthM: 4.0, loadMassKg2: 15, boomLoadX: 2.5, wireAngleDeg: 37,
+    supportBX: 2.6, overhangLoadMassKg: 12, overhangLoadX: 2.8,
+    ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 60, ladderMuS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.50,
+    blockWidthM: 0.80, blockHeightM: 1.60, blockMassKg: 10, blockMuS: 0.45, pushForceN: 25, pushHeightM: 0.90, tiltAngleDeg: 15, g: 9.8
+  };
+  const prePassed = LAB_MISSIONS.filter((m) => evaluateMission(m.id, defaultState)?.completed);
+  assert.equal(prePassed.length, 0, `Auto-passed missions: ${prePassed.map((m) => m.id).join(', ')}`);
+
+  for (const gVal of [9.8, 10]) {
+    for (const m of LAB_MISSIONS) {
+      const ev = evaluateMission(m.id, { ...m.solvePatch, g: gVal });
+      assert.ok(ev && ev.completed, `Mission ${m.id} failed at g=${gVal}`);
+    }
+  }
+  assert.equal(QUICK_SCENARIOS.length, 10);
+  for (const sc of QUICK_SCENARIOS) {
+    const sum = computeDynamicMechanismSummary(sc.patch);
+    assert.ok(sum.titleTh.length > 0 && sum.bodyTh.length > 0);
+  }
+});
+
+test('Quiz Bridge: ?embed=1 defaults & 7/7 subview URL round-trip', async () => {
+  const bridge = await import(pathToFileURL(path.join(shareDir, 'sim-bridge.js')).href);
+  const pEmbed = bridge.parseSimBridgeParams('?embed=1&sub=2B&fbd=1', ME_BRIDGE_SCHEMA);
+  assert.equal(pEmbed.isEmbed, true);
+  assert.equal(pEmbed.patch.activeMode, 'mode2');
+  assert.equal(pEmbed.patch.mode2SubView, '2B');
+  assert.equal(pEmbed.patch.viewMode, 'diagram');
+  assert.equal(pEmbed.patch.g, 10);
+  assert.equal(pEmbed.patch.showFBD, true);
+
+  const cases = [
+    { sub: '1A', patch: { massKg: 7, theta1Deg: 35, theta2Deg: 55, tMaxN: 180 }, check: { massKg: 7, theta1Deg: 35, theta2Deg: 55, tMaxN: 180 } },
+    { sub: '1B', patch: { massKg: 6, theta1Deg: 30, theta2Deg: 60, tMaxN: 160 }, check: { massKg: 6, theta1Deg: 30, theta2Deg: 60, tMaxN: 160 } },
+    { sub: '2A', patch: { beamMassKg: 12, beamLengthM: 5, loadMassKg2: 20, boomLoadX: 3.2, wireAngleDeg: 45 }, check: { beamMassKg: 12, beamLengthM: 5, loadMassKg2: 20, boomLoadX: 3.2, wireAngleDeg: 45 } },
+    { sub: '2B', patch: { beamMassKg: 11, beamLengthM: 4.5, supportBX: 2.8, overhangLoadMassKg: 14, overhangLoadX: 3.9 }, check: { beamMassKg: 11, beamLengthM: 4.5, supportBX: 2.8, overhangLoadMassKg: 14, overhangLoadX: 3.9 } },
+    { sub: '3A', patch: { ladderLengthM: 5, ladderMassKg: 14, ladderAngleDeg: 52, ladderMuS: 0.55, wallMuS: 0.1, climberMassKg: 70, climberFrac: 0.65 }, check: { ladderLengthM: 5, ladderMassKg: 14, ladderAngleDeg: 52, ladderMuS: 0.55, wallMuS: 0.1, climberMassKg: 70, climberFrac: 0.65 } },
+    { sub: '4A', patch: { blockWidthM: 0.9, blockHeightM: 1.8, blockMassKg: 12, blockMuS: 0.5, pushForceN: 42, pushHeightM: 1.1 }, check: { blockWidthM: 0.9, blockHeightM: 1.8, blockMassKg: 12, blockMuS: 0.5, pushForceN: 42, pushHeightM: 1.1 } },
+    { sub: '4B', patch: { blockWidthM: 0.7, blockHeightM: 1.5, blockMassKg: 8, blockMuS: 0.6, tiltAngleDeg: 24 }, check: { blockWidthM: 0.7, blockHeightM: 1.5, blockMassKg: 8, blockMuS: 0.6, tiltAngleDeg: 24 } }
+  ];
+  for (const c of cases) {
+    const modeParams = bridge.serializeModeParams(c.patch, c.sub, ME_BRIDGE_SCHEMA);
+    const url = bridge.buildQuizEmbedUrl({
+      standaloneUrl: 'https://golftaweerak.github.io/mechanical-equilibrium/',
+      sub: c.sub, view: 'diagram', fbd: true, g: 10, modeParams, includeEmbed: true
+    });
+    const parsed = bridge.parseSimBridgeParams(new URL(url).search, ME_BRIDGE_SCHEMA);
+    for (const [k, v] of Object.entries(c.check)) {
+      assert.equal(parsed.patch[k], v, `Round-trip mismatch in ${c.sub}.${k}`);
+    }
+  }
+});
+
+test('Smoke render all 7 subviews (3D fallback, Diagram Dark/Light/printWhite, FBD, Mini-Chart) ZERO roundRect', () => {
+  const states = [
+    { activeMode: 'mode1', mode1SubView: '1A', theta1Deg: 30, theta2Deg: 60 },
+    { activeMode: 'mode1', mode1SubView: '1B', theta1Deg: 5, theta2Deg: 5 },
+    { activeMode: 'mode2', mode2SubView: '2A', boomLoadX: 3.0, wireAngleDeg: 37 },
+    { activeMode: 'mode2', mode2SubView: '2B', supportBX: 2.4, overhangLoadX: 3.8, overhangLoadMassKg: 16 },
+    { activeMode: 'mode3', mode3SubView: '3A', ladderAngleDeg: 38, ladderMuS: 0.4, wallMuS: 0.1 },
+    { activeMode: 'mode4', mode4SubView: '4A', pushForceN: 55, pushHeightM: 0.4 },
+    { activeMode: 'mode4', mode4SubView: '4B', tiltAngleDeg: 30, blockMuS: 0.7 }
+  ];
+  for (const st of states) {
+    const ctx = makeMockCtx();
+    const rect = { x: 0, y: 50, w: 800, h: 520 };
+    if (st.activeMode === 'mode1') renderMode1Concurrent(ctx, rect, st, {}, { isDark: true });
+    else if (st.activeMode === 'mode2') renderMode2TorqueBoom(ctx, rect, st, {}, { isDark: true });
+    else if (st.activeMode === 'mode3') renderMode3Ladder(ctx, rect, st, {}, { isDark: true });
+    else renderMode4SlideTopple(ctx, rect, st, {}, { isDark: true });
+    assert.equal(ctx.counts.roundRect, 0);
+
+    for (const isDark of [true, false]) {
+      for (const showFBD of [false, true]) {
+        const dCtx = makeMockCtx();
+        renderModeDiagram2D(dCtx, { x: 0, y: 0, w: 720, h: 420 }, { ...st, showFBD }, { isDark });
+        assert.equal(dCtx.counts.roundRect, 0);
+      }
+    }
+    const pCtx = makeMockCtx();
+    renderModeDiagram2D(pCtx, { x: 0, y: 0, w: 800, h: 450 }, { ...st, showFBD: true }, { isDark: false, printWhite: true, hideHeader: true });
+    assert.equal(pCtx.counts.roundRect, 0);
+    assert.equal(pCtx.counts.strokeText, 0);
+    assert.ok(pCtx.fills.some((f) => f.style === '#ffffff' && f.w === 800 && f.h === 450));
+
+    const mCtx = makeMockCtx();
+    renderEquilibriumBarsOnCanvas(mCtx, 260, 122, st, true);
+    assert.equal(mCtx.counts.roundRect, 0);
+    renderMiniChart({ width: 260, height: 122, getBoundingClientRect: () => ({ width: 260, height: 122 }), getContext: () => mCtx }, st, { view: 'curve', isDark: true });
+    assert.equal(mCtx.counts.roundRect, 0);
+  }
+});
+
+test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=1 singleton & SW match', () => {
+  const emojiRe = /\p{Extended_Pictographic}/gu;
+  const bannedRe = /สสวท|สอวน|\bIPST\b|\bPOSN\b|\bIPhO\b|ค่าย\s*[12]|ว30162/i;
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    if (d.name === '.git' || d.name === 'node_modules') return [];
+    const p = path.join(dir, d.name);
+    if (d.isDirectory()) return walk(p);
+    return /\.(html|css|js|mjs|webmanifest)$/.test(d.name) ? [p] : [];
+  });
+  for (const f of walk(ROOT)) {
+    const src = fs.readFileSync(f, 'utf8');
+    const rel = path.relative(ROOT, f);
+    assert.equal(src.match(emojiRe), null, `Emoji in ${rel}`);
+    if (rel !== path.join('tests', 'mechanical-equilibrium.test.mjs')) {
+      assert.equal(bannedRe.test(src), false, `Banned term in ${rel}`);
+    }
+  }
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /id="nightVisionBtn"[^>]*hidden[^>]*data-disable-night-vision="true"/);
+  assert.match(html, /data-sim-category="physics"/);
+  assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
+
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v1'/);
+  const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
+  assert.match(app, /registerLabMissions/);
+
+  const toks = tokenizeCanvasMath('T_1 = 35 N, Στ_ทวน = 40 N·m, θ_min = 48°');
+  assert.ok(toks.some((t) => t.kind === 'sub' && t.value === '1'));
+  assert.ok(toks.some((t) => t.kind === 'sub' && t.value === 'ทวน'));
+  assert.ok(toks.some((t) => t.kind === 'sub' && t.value === 'min'));
+  assert.match(renderOfflineTexToHtml('\\frac{T_1}{\\sin\\alpha}'), /class="gg-frac"/);
+  assert.ok(renderOfflineMixedHtml('แรง $T_{\\max}$').includes('<sub>'));
+});
+
+test('FBD toggle honesty: showFBD=false hides FBD force arrows/labels across all modes, showFBD=true draws them, and showForceVec=false suppresses all', () => {
+  const captureLabels = (st) => {
+    const texts = [];
+    const ctx = new Proxy(
+      {
+        fillText(t) { texts.push(String(t)); },
+        measureText(t) { return { width: String(t || '').length * 6.5 }; }
+      },
+      { get(target, prop) { return prop in target ? target[prop] : () => {}; }, set(target, prop, value) { target[prop] = value; return true; } }
+    );
+    renderModeDiagram2D(ctx, { x: 0, y: 0, w: 720, h: 420 }, st, { isDark: false, hideHeader: true });
+    return texts.join('').replace(/\s+/g, '');
+  };
+
+  const cases = [
+    { st: { activeMode: 'mode1', mode1SubView: '1A', theta1Deg: 45, theta2Deg: 45 }, token: 'T1' },
+    { st: { activeMode: 'mode2', mode2SubView: '2A', boomLoadX: 2.5, wireAngleDeg: 37 }, token: 'Rx' },
+    { st: { activeMode: 'mode2', mode2SubView: '2B', supportBX: 2.6, overhangLoadX: 2.8 }, token: 'NB' },
+    { st: { activeMode: 'mode3', mode3SubView: '3A', ladderAngleDeg: 60, ladderMuS: 0.45 }, token: 'Nพื้น' },
+    { st: { activeMode: 'mode4', mode4SubView: '4A', pushForceN: 25, pushHeightM: 0.9 }, token: 'xN' },
+    { st: { activeMode: 'mode4', mode4SubView: '4B', tiltAngleDeg: 15, blockMuS: 0.45 }, token: 'fs' }
+  ];
+
+  for (const c of cases) {
+    const offTxt = captureLabels({ ...c.st, showFBD: false });
+    const onTxt = captureLabels({ ...c.st, showFBD: true });
+    const supTxt = captureLabels({ ...c.st, showFBD: true, layers: { showForceVec: false } });
+    assert.equal(offTxt.includes(c.token), false, `Mode ${c.st.activeMode}/${c.st.mode1SubView || c.st.mode2SubView || c.st.mode3SubView || c.st.mode4SubView}: FBD OFF must hide "${c.token}"`);
+    assert.equal(onTxt.includes(c.token), true, `Mode ${c.st.activeMode}/${c.st.mode1SubView || c.st.mode2SubView || c.st.mode3SubView || c.st.mode4SubView}: FBD ON must show "${c.token}"`);
+    assert.equal(supTxt.includes(c.token), false, `Mode ${c.st.activeMode}/${c.st.mode1SubView || c.st.mode2SubView || c.st.mode3SubView || c.st.mode4SubView}: showForceVec=false must suppress "${c.token}"`);
+  }
+});

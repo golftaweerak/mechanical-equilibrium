@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="th" class="dark" data-color-mode="dark" data-sim-category="physics">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#060b19">
+  <meta name="description" content="ห้องปฏิบัติการจำลองสมดุลกล 3 มิติ แรงพบกันและทฤษฎีบทลามี โมเมนต์และคานยึดลวดสลิง บันไดพิงกำแพง และเกณฑ์ไถล vs ล้มคว่ำ พร้อม Diagram และ FBD">
+  <title>สมดุลกล — Mechanical Equilibrium Lab</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
+  <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
+  <link rel="stylesheet" href="styles/main.css?v=1">
+</head>
+
+<body class="pl-stage-view">
+  <a href="#panelStage" class="gg-skip-link">ข้ามไปยังภาพจำลอง</a>
+  <header class="app-header gg-topbar">
+    <div class="gg-topbar-left">
+      <button type="button" id="ggSidebarToggleBtn" class="gg-menu-pill" aria-expanded="true"
+        aria-controls="controlSidebar" aria-label="ตั้งค่า" title="ตั้งค่า">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+        <span class="gg-sr-only">ตั้งค่า</span>
+      </button>
+
+      <a href="./" class="gg-brand-title gg-brand-link">
+        <svg class="gg-brand-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16"></path>
+          <path d="m7 6 5 10 5-10"></path>
+          <circle cx="12" cy="17" r="2.5"></circle>
+        </svg>
+        <span class="brand-title">สมดุลกล</span>
+      </a>
+    </div>
+
+    <nav class="main-tabs gg-main-tabs" role="tablist" aria-label="โหมดการทดลอง">
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode1" aria-selected="true" data-mode="mode1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 5h18"></path>
+          <path d="m6 5 6 8 6-8"></path>
+          <circle cx="12" cy="17" r="3"></circle>
+        </svg>
+        <span class="gg-tab-label-desktop">สมดุลแรงพบกัน</span>
+        <span class="gg-tab-label-mobile">แรงพบกัน</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode2" aria-selected="false" data-mode="mode2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M4 4v16"></path>
+          <path d="M4 15h16"></path>
+          <path d="M4 6 19 15"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">โมเมนต์ &amp; คานยึดลวด</span>
+        <span class="gg-tab-label-mobile">โมเมนต์</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode3" aria-selected="false" data-mode="mode3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M5 4v16h15"></path>
+          <path d="M5 6 16 20"></path>
+          <path d="M8.5 10.5h3"></path>
+          <path d="M11.5 14.5h3"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">บันไดพิงกำแพง</span>
+        <span class="gg-tab-label-mobile">บันได</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnMode4" aria-selected="false" data-mode="mode4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 20h18"></path>
+          <rect x="9" y="6" width="6" height="14" rx="1"></rect>
+          <path d="M3 11h5"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">ไถล vs ล้มคว่ำ</span>
+        <span class="gg-tab-label-mobile">ไถล/คว่ำ</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tabBtnCharts" aria-selected="false" data-mode="charts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 3v18h18"></path>
+          <path d="m7 15 4-4 4 3 5-7"></path>
+        </svg>
+        <span class="gg-tab-label-desktop">กราฟวิเคราะห์สด</span>
+        <span class="gg-tab-label-mobile">กราฟ</span>
+      </button>
+    </nav>
+
+    <div class="gg-topbar-right header-actions">
+      <button type="button" id="nightVisionBtn" class="gg-icon-btn" hidden data-disable-night-vision="true"
+        aria-hidden="true" tabindex="-1" aria-label="โหมดไฟฉายสีแดง">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+      </button>
+
+      <button type="button" id="ggColorModeBtn" class="gg-icon-btn" aria-label="สลับโหมดสว่างหรือมืด" title="สลับโหมดสว่าง/มืด">
+        <svg class="gg-theme-icon-sun gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2m-7.07-14.93 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="gg-theme-icon-moon gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="ggFullscreenBtn" aria-label="ขยายเต็มจอ" aria-pressed="false" title="ขยายเต็มจอ (F)">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+          <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="gg-icon-btn" id="openGuideBtn" aria-label="เปิดคู่มือการใช้งาน" title="คู่มือสรุปบทเรียน">
+        <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+          <path d="M12 17h.01"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <aside id="controlSidebar" class="gg-aurora-sidebar" aria-label="แผงควบคุมสมดุลกล">
+    <div class="gg-aurora-surface">
+      <div class="gg-aurora-glow" aria-hidden="true"></div>
+      <div class="gg-sidebar-header">
+        <h2 class="gg-sidebar-title">ควบคุมการทดลอง</h2>
+        <button type="button" id="ggSidebarCloseBtn" class="gg-icon-btn" aria-label="ปิดแผงควบคุม">
+          <svg class="gg-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="gg-sidebar-body">
+        <div class="pl-sb-tabs" role="tablist" aria-label="แท็บย่อยแผงควบคุม">
+          <button type="button" class="pl-sb-tab is-active" data-sb-tab="params" role="tab" aria-selected="true">ตัวแปร</button>
+          <button type="button" class="pl-sb-tab" data-sb-tab="discover" role="tab" aria-selected="false">ภารกิจ</button>
+          <button type="button" class="pl-sb-tab" data-sb-tab="layers" role="tab" aria-selected="false">แสดงผล</button>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="params">
+          <label class="pl-show-all-row" for="chkShowAllParams">
+            <span>เปิดทุกตัวแปร</span>
+            <input type="checkbox" id="chkShowAllParams">
+          </label>
+          <div class="pl-glossary-row" aria-label="คำศัพท์ฟิสิกส์สำคัญ">
+            <button type="button" class="pl-term-chip" data-term="LamiTheorem">ทฤษฎีบทลามี</button>
+            <button type="button" class="pl-term-chip" data-term="TorqueEquilibrium">Στ = 0</button>
+            <button type="button" class="pl-term-chip" data-term="OverhangTipping">คานกระดก</button>
+            <button type="button" class="pl-term-chip" data-term="LadderFriction">θ<sub>min</sub> บันได</button>
+            <button type="button" class="pl-term-chip" data-term="SlideVsTopple">ไถล/ล้ม</button>
+            <button type="button" class="pl-term-chip" data-term="CenterOfPressure">x<sub>N</sub></button>
+          </div>
+          <div class="pl-charts-param-wrap" id="meChartsParamWrap" hidden>
+            <div class="pl-field-head" style="margin-top:4px;margin-bottom:2px;"><span style="font-size:0.75rem;color:var(--text-muted);font-weight:600;">เลือกหมวดวิเคราะห์บนกราฟ:</span></div>
+            <div class="pl-seg pl-charts-param-switch" id="meChartsParamSwitch" hidden role="group" aria-label="เลือกหัวข้อตัวแปรสำหรับกราฟ">
+              <button type="button" class="pl-seg-btn is-active" data-chart-param="1A">แรงพบกัน</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="2A">คานยึดลวด</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="3A">บันได</button>
+              <button type="button" class="pl-seg-btn" data-chart-param="4A">ไถล/คว่ำ</button>
+            </div>
+          </div>
+
+          <!-- Mode 1: Concurrent Forces & Lami -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="1A">
+            <h3 class="pl-card-title">สมดุลแรงพบกัน &amp; ทฤษฎีบทลามี</h3>
+            <div class="pl-seg">
+              <button type="button" class="pl-seg-btn is-active" data-concurrent-preset="sym-45">สมมาตร 45°–45°</button>
+              <button type="button" class="pl-seg-btn" data-concurrent-preset="asym-30-60">อสมมาตร 30°–60°</button>
+              <button type="button" class="pl-seg-btn" data-concurrent-preset="horiz-inclined">แนวนอน–เอียง</button>
+              <button type="button" class="pl-seg-btn" data-concurrent-preset="taut-snap">ดึงเกือบตึง 5° เชือกขาด!</button>
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slMassKg">มวลแขวน (<span data-latex="m">m</span>)</label><span class="pl-val" id="slMassKgVal">5.0 kg</span></div>
+              <input type="range" id="slMassKg" min="0.5" max="20" step="0.5" value="5">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slTheta1">มุมเชือกซ้าย (<span data-latex="\theta_1">θ<sub>1</sub></span>)</label><span class="pl-val" id="slTheta1Val">45°</span></div>
+              <input type="range" id="slTheta1" min="0" max="85" step="1" value="45">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slTheta2">มุมเชือกขวา (<span data-latex="\theta_2">θ<sub>2</sub></span>)</label><span class="pl-val" id="slTheta2Val">45°</span></div>
+              <input type="range" id="slTheta2" min="0" max="85" step="1" value="45">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="1A">
+              <summary><span>+ ปัจจัยเพิ่มเติม (1)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slTMax">ขีดจำกัดแรงดึงขาด (<span data-latex="T_{\max}">T<sub>max</sub></span>)</label><button type="button" class="pl-term-btn" data-term="LamiTheorem" aria-label="คำอธิบายทฤษฎีบทลามี">?</button></div><span class="pl-val" id="slTMaxVal">150 N</span></div>
+                  <input type="range" id="slTMax" min="30" max="400" step="10" value="150">
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam1">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- Mode 2A: Hinged Boom -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="2A" hidden>
+            <h3 class="pl-card-title">คานติดบานพับยึดลวดสลิง</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slLoadMass2A">มวลแขวน (<span data-latex="M">M</span>)</label><span class="pl-val" id="slLoadMass2AVal">15 kg</span></div>
+              <input type="range" id="slLoadMass2A" min="0" max="40" step="1" value="15">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slBoomX">ระยะแขวนมวล (<span data-latex="x">x</span>)</label><span class="pl-val" id="slBoomXVal">2.5 m</span></div>
+              <input type="range" id="slBoomX" min="0.2" max="4.0" step="0.1" value="2.5">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slWirePhi">มุมลวดสลิงกับคาน (<span data-latex="\phi">φ</span>)</label><span class="pl-val" id="slWirePhiVal">37°</span></div>
+              <input type="range" id="slWirePhi" min="15" max="75" step="1" value="37">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="2A">
+              <summary><span>+ ปัจจัยเพิ่มเติม (2)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slBeamMass">มวลคาน (<span data-latex="m_{\text{คาน}}">m<sub>คาน</sub></span>)</label><button type="button" class="pl-term-btn" data-term="TorqueEquilibrium" aria-label="คำอธิบายสมดุลต่อการหมุน">?</button></div><span class="pl-val" id="slBeamMassVal">10 kg</span></div>
+                  <input type="range" id="slBeamMass" min="2" max="30" step="1" value="10">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBeamLen">ความยาวคาน (<span data-latex="L">L</span>)</label><span class="pl-val" id="slBeamLenVal">4.0 m</span></div>
+                  <input type="range" id="slBeamLen" min="2.0" max="6.0" step="0.2" value="4.0">
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- Mode 2B: Overhang Supports -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="2B" hidden>
+            <h3 class="pl-card-title">คานวางบนฐานรองรับ 2 จุด (มีส่วนยื่น)</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slOverhangM">มวลกดทับ (<span data-latex="M">M</span>)</label><span class="pl-val" id="slOverhangMVal">12 kg</span></div>
+              <input type="range" id="slOverhangM" min="0" max="40" step="1" value="12">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slOverhangX">ตำแหน่งมวล (<span data-latex="x">x</span>)</label><span class="pl-val" id="slOverhangXVal">2.8 m</span></div>
+              <input type="range" id="slOverhangX" min="0" max="4.0" step="0.1" value="2.8">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slSupportBX">ตำแหน่งฐานรองรับ B (<span data-latex="x_B">x<sub>B</sub></span>)</label><span class="pl-val" id="slSupportBXVal">2.6 m</span></div>
+              <input type="range" id="slSupportBX" min="1.4" max="3.5" step="0.1" value="2.6">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="2B">
+              <summary><span>+ ปัจจัยเพิ่มเติม (2)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slBeamMass2B">มวลคาน (<span data-latex="m_{\text{คาน}}">m<sub>คาน</sub></span>)</label><button type="button" class="pl-term-btn" data-term="OverhangTipping" aria-label="คำอธิบายเงื่อนไขคานกระดก">?</button></div><span class="pl-val" id="slBeamMass2BVal">10 kg</span></div>
+                  <input type="range" id="slBeamMass2B" min="2" max="30" step="1" value="10">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBeamLen2B">ความยาวคาน (<span data-latex="L">L</span>)</label><span class="pl-val" id="slBeamLen2BVal">4.0 m</span></div>
+                  <input type="range" id="slBeamLen2B" min="2.4" max="6.0" step="0.2" value="4.0">
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- Mode 3: Ladder Static Equilibrium -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="3A" hidden>
+            <h3 class="pl-card-title">บันไดพิงกำแพง</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slLadderTheta">มุมบันไดกับพื้น (<span data-latex="\theta">θ</span>)</label><span class="pl-val" id="slLadderThetaVal">60°</span></div>
+              <input type="range" id="slLadderTheta" min="20" max="82" step="1" value="60">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slLadderMuS">ความเสียดทานพื้น (<span data-latex="\mu_s">μ<sub>s</sub></span>)</label><span class="pl-val" id="slLadderMuSVal">0.45</span></div>
+              <input type="range" id="slLadderMuS" min="0.10" max="1.00" step="0.05" value="0.45">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slClimberFrac">ตำแหน่งผู้สังเกต (<span data-latex="s/L">s/L</span>)</label><span class="pl-val" id="slClimberFracVal">0.50</span></div>
+              <input type="range" id="slClimberFrac" min="0" max="1" step="0.05" value="0.50">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="3A">
+              <summary><span>+ ปัจจัยเพิ่มเติม (4)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slClimberMass">มวลผู้สังเกต (<span data-latex="m_p">m<sub>p</sub></span>)</label><button type="button" class="pl-term-btn" data-term="LadderFriction" aria-label="คำอธิบายมุมวิกฤตบันได">?</button></div><span class="pl-val" id="slClimberMassVal">60 kg</span></div>
+                  <input type="range" id="slClimberMass" min="0" max="100" step="5" value="60">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slLadderMass">มวลบันได (<span data-latex="m_L">m<sub>L</sub></span>)</label><span class="pl-val" id="slLadderMassVal">12 kg</span></div>
+                  <input type="range" id="slLadderMass" min="4" max="30" step="2" value="12">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slLadderLen">ความยาวบันได (<span data-latex="L">L</span>)</label><span class="pl-val" id="slLadderLenVal">4.0 m</span></div>
+                  <input type="range" id="slLadderLen" min="2.5" max="6.0" step="0.5" value="4.0">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slWallMu">ความเสียดทานกำแพง (<span data-latex="\mu_w">μ<sub>w</sub></span>)</label><span class="pl-val" id="slWallMuVal">0.00</span></div>
+                  <input type="range" id="slWallMu" min="0" max="0.40" step="0.05" value="0">
+                  <p class="pl-field-hint">ค่า 0 = กำแพงลื่น (แก้ได้ทุกมุม) • หากเพิ่ม &gt; 0 จะคำนวณเฉพาะมุมวิกฤต θ<sub>min</sub></p>
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam3">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- Mode 4A: Push Block -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="4A" hidden>
+            <h3 class="pl-card-title">ออกแรงผลักแนวระดับ</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slPushForce">แรงผลัก (<span data-latex="P">P</span>)</label><span class="pl-val" id="slPushForceVal">25 N</span></div>
+              <input type="range" id="slPushForce" min="0" max="120" step="1" value="25">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slPushY">ความสูงจุดผลัก (<span data-latex="y">y</span>)</label><span class="pl-val" id="slPushYVal">0.90 m</span></div>
+              <input type="range" id="slPushY" min="0.10" max="1.60" step="0.05" value="0.90">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slBlockMu4A">ความเสียดทานพื้น (<span data-latex="\mu_s">μ<sub>s</sub></span>)</label><span class="pl-val" id="slBlockMu4AVal">0.45</span></div>
+              <input type="range" id="slBlockMu4A" min="0.10" max="1.00" step="0.05" value="0.45">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="4A">
+              <summary><span>+ ปัจจัยเพิ่มเติม (3)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slBlockW4A">ความกว้างฐาน (<span data-latex="b">b</span>)</label><button type="button" class="pl-term-btn" data-term="SlideVsTopple" aria-label="คำอธิบายเกณฑ์ไถลและล้มคว่ำ">?</button></div><span class="pl-val" id="slBlockW4AVal">0.80 m</span></div>
+                  <input type="range" id="slBlockW4A" min="0.40" max="1.60" step="0.05" value="0.80">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBlockH4A">ความสูงวัตถุ (<span data-latex="h">h</span>)</label><span class="pl-val" id="slBlockH4AVal">1.60 m</span></div>
+                  <input type="range" id="slBlockH4A" min="0.60" max="2.40" step="0.10" value="1.60">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBlockM4A">มวลวัตถุ (<span data-latex="m">m</span>)</label><span class="pl-val" id="slBlockM4AVal">10 kg</span></div>
+                  <input type="range" id="slBlockM4A" min="2" max="30" step="1" value="10">
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+
+          <!-- Mode 4B: Tilt Floor -->
+          <div class="gg-rpg-card pl-card pl-subview-group" data-param-subview="4B" hidden>
+            <h3 class="pl-card-title">ค่อยๆ เอียงพื้นเป็นมุม α</h3>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slTiltAlpha">มุมเอียงพื้น (<span data-latex="\alpha">α</span>)</label><span class="pl-val" id="slTiltAlphaVal">15°</span></div>
+              <input type="range" id="slTiltAlpha" min="0" max="55" step="1" value="15">
+            </div>
+            <div class="pl-field">
+              <div class="pl-field-head"><label for="slBlockMu4B">ความเสียดทานพื้น (<span data-latex="\mu_s">μ<sub>s</sub></span>)</label><span class="pl-val" id="slBlockMu4BVal">0.45</span></div>
+              <input type="range" id="slBlockMu4B" min="0.10" max="1.00" step="0.05" value="0.45">
+            </div>
+            <details class="pl-advanced-details" data-adv-group="4B">
+              <summary><span>+ ปัจจัยเพิ่มเติม (3)</span><span class="pl-adv-badge" hidden></span></summary>
+              <div class="pl-advanced-body">
+                <div class="pl-field">
+                  <div class="pl-field-head"><div class="pl-label-wrap"><label for="slBlockW4B">ความกว้างฐาน (<span data-latex="b">b</span>)</label><button type="button" class="pl-term-btn" data-term="CenterOfPressure" aria-label="คำอธิบายระยะเลื่อนแรงแนวฉาก">?</button></div><span class="pl-val" id="slBlockW4BVal">0.80 m</span></div>
+                  <input type="range" id="slBlockW4B" min="0.40" max="1.60" step="0.05" value="0.80">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBlockH4B">ความสูงวัตถุ (<span data-latex="h">h</span>)</label><span class="pl-val" id="slBlockH4BVal">1.60 m</span></div>
+                  <input type="range" id="slBlockH4B" min="0.60" max="2.40" step="0.10" value="1.60">
+                </div>
+                <div class="pl-field">
+                  <div class="pl-field-head"><label for="slBlockM4B">มวลวัตถุ (<span data-latex="m">m</span>)</label><span class="pl-val" id="slBlockM4BVal">10 kg</span></div>
+                  <input type="range" id="slBlockM4B" min="2" max="30" step="1" value="10">
+                </div>
+              </div>
+            </details>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+          </div>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="discover" hidden>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">ภารกิจทดลองอัตโนมัติ (8 ภารกิจ)</h3>
+            <div class="pl-mission-progress" id="meMissionProgress">ภารกิจสำเร็จ 0/8</div>
+            <div id="meMissionList"></div>
+          </div>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">กรณีศึกษาด่วน (10 กรณี)</h3>
+            <div id="meScenarioList"></div>
+          </div>
+        </div>
+
+        <div class="pl-sb-pane" data-sb-pane="layers" hidden>
+          <div class="gg-rpg-card pl-card">
+            <h3 class="pl-card-title">เวกเตอร์และป้ายกำกับ</h3>
+            <label class="pl-switch-row" for="chkShowForce">
+              <span>เวกเตอร์แรง <span data-latex="T, R, N, f_s">T, R, N, f<sub>s</sub></span></span>
+              <input type="checkbox" id="chkShowForce" checked>
+            </label>
+            <label class="pl-switch-row" for="chkShowSecondary">
+              <span>แสดงป้ายกำกับรอง</span>
+              <input type="checkbox" id="chkShowSecondary" checked>
+            </label>
+            <label class="pl-switch-row" for="chkShowFbd">
+              <span>แผนภาพแรงอิสระ (FBD)</span>
+              <input type="checkbox" id="chkShowFbd">
+            </label>
+            <label class="pl-switch-row" for="chkShowMechBar">
+              <span>แสดงกล่องสรุปกลไก</span>
+              <input type="checkbox" id="chkShowMechBar" checked>
+            </label>
+          </div>
+        </div>
+
+        <div id="ggLabSwitcherSlot" class="gg-lab-switcher-slot"></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="gg-workspace-main">
+    <section id="panelStage" class="pl-stage-panel" aria-label="พื้นที่จำลองสมดุลกล 3 มิติ">
+      <div class="pl-canvas-wrap">
+        <canvas id="meCanvas" class="pl-canvas" tabindex="0" aria-label="ภาพจำลอง 3 มิติ สมดุลกล"></canvas>
+      </div>
+
+      <div class="pl-stage-top">
+        <div class="pl-toolbar-pill pl-subview-bar" id="meSubViewBar" role="group" aria-label="มุมมองย่อย"></div>
+        <div class="pl-toolbar-pill pl-view-pill" role="group" aria-label="รูปแบบการแสดงภาพ">
+          <button type="button" class="pl-chip-btn is-active" id="meView3dBtn" data-view-mode="3d" aria-pressed="true">3 มิติ</button>
+          <button type="button" class="pl-chip-btn" id="meViewDiagramBtn" data-view-mode="diagram" aria-pressed="false">Diagram</button>
+          <button type="button" class="pl-chip-btn" id="meViewCompareBtn" data-view-mode="compare" aria-pressed="false">เทียบคู่</button>
+          <span class="pl-sep" aria-hidden="true"></span>
+          <button type="button" class="pl-chip-btn" id="meFbdBtn" aria-pressed="false" title="เปิดหรือปิดแผนภาพแรงอิสระ (FBD)">FBD</button>
+          <span class="pl-sep" aria-hidden="true"></span>
+          <button type="button" class="pl-chip-btn" id="meDisplayBtn" aria-expanded="false" aria-controls="meDisplayPopover">แสดงผล</button>
+        </div>
+        <a class="pl-embed-open-btn" id="meEmbedOpenBtn" target="_blank" rel="noopener">เปิดเต็มจอ</a>
+      </div>
+
+      <aside class="pl-mech-bar" id="meMechanismBar" aria-live="polite">
+        <div class="pl-mech-head">
+          <strong id="meMechTitle">สมดุลแรงพบกัน &amp; ทฤษฎีบทลามี</strong>
+          <button type="button" class="pl-mini-btn" id="meMechCloseBtn" aria-label="ซ่อนสรุปกลไก">ซ่อน</button>
+        </div>
+        <div id="meMechFormula" class="pl-mech-formula"></div>
+        <div id="meMechBody">ปรับมุมเชือกเพื่อเปรียบเทียบแรงตึงและรูปสามเหลี่ยมเวกเตอร์ปิดสนิท</div>
+      </aside>
+
+      <aside class="pl-mission-hud" id="meMissionHud" hidden aria-live="polite">
+        <div class="pl-mech-head">
+          <div><strong id="meMissionHudTitle">ภารกิจ</strong><span class="pl-mission-badge" id="meMissionHudBadge">ขั้นตอนย่อย 0/2</span></div>
+          <button type="button" class="pl-mini-btn" id="meMissionHudCloseBtn">ปิด</button>
+        </div>
+        <p class="pl-mission-goal" id="meMissionHudGoal"></p>
+        <ul class="pl-mission-checks" id="meMissionHudChecks"></ul>
+        <div class="pl-mission-hint" id="meMissionHudHint" hidden></div>
+        <p class="pl-mission-explain" id="meMissionHudExplain" hidden></p>
+        <div class="pl-mission-actions">
+          <button type="button" class="pl-mini-btn" id="meMissionHintBtn">คำใบ้</button>
+          <button type="button" class="pl-mini-btn is-accent" id="meMissionSolveBtn" disabled>เฉลยตั้งค่า</button>
+        </div>
+      </aside>
+
+      <div class="pl-first-tip" id="meFirstTimeTip" hidden>
+        <span>ลากหมุนมุมกล้อง 3 มิติ • กด Diagram หรือเทียบคู่ + FBD เพื่อดูสามเหลี่ยมแรง</span>
+        <button type="button" class="pl-tip-close" id="meTipCloseBtn" aria-label="ปิดคำแนะนำ">&times;</button>
+      </div>
+
+      <div class="pl-quick-wrap" id="meQuickWrap" hidden>
+        <div class="pl-quick-bar" id="meQuickBar" role="region" aria-label="ปรับตัวแปรด่วน"></div>
+      </div>
+
+      <aside class="pl-mini-chart" id="meMiniChartCard" aria-label="กราฟสดคู่ภาพจำลอง">
+        <div class="pl-mini-chart-head">
+          <div class="pl-mini-tabs" role="tablist" aria-label="สลับมุมมองกราฟจิ๋ว">
+            <button type="button" class="pl-mini-tab is-active" id="meMiniTabBars" data-mini-view="bars" role="tab" aria-selected="true">กราฟแท่ง</button>
+            <button type="button" class="pl-mini-tab" id="meMiniTabCurve" data-mini-view="curve" role="tab" aria-selected="false">กราฟเส้น</button>
+          </div>
+          <div class="pl-mini-actions">
+            <button type="button" class="pl-mini-icon-btn pl-split-btn" id="meSplitBtn" aria-pressed="false" title="ขยายดูกราฟแบบจอคู่ 50:50" aria-label="ขยายกราฟ">ขยาย</button>
+            <button type="button" class="pl-mini-icon-btn pl-mini-collapse-btn" id="meMiniCollapseBtn" title="พับหรือกางกราฟจิ๋ว" aria-label="พับกราฟ">พับ</button>
+          </div>
+        </div>
+        <canvas id="meMiniChartCanvas" class="pl-mini-chart-canvas"></canvas>
+      </aside>
+    </section>
+
+    <div class="pl-dock-wrap" id="meControlDock">
+      <div class="pl-dock" role="toolbar" aria-label="ควบคุมเวลาการจำลอง">
+        <button type="button" class="pl-dock-btn is-primary" id="mePlayBtn" aria-label="เล่นหรือหยุดแอนิเมชัน" title="เล่น / หยุด">
+          <svg class="pl-icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5v14l11-7Z"></path>
+          </svg>
+          <svg class="pl-icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 5h4v14H6ZM14 5h4v14h-4Z"></path>
+          </svg>
+        </button>
+        <button type="button" class="pl-dock-btn" id="meSpeedBtn" title="เปลี่ยนความเร็วภาพช้า">1×</button>
+        <button type="button" class="pl-dock-btn" id="meResetBtn">รีเซ็ต</button>
+        <button type="button" class="pl-dock-btn pl-quick-toggle" id="meQuickToggleBtn" aria-expanded="false" title="เปิดหรือปิดแถบปรับค่าด่วน">ปรับค่า</button>
+        <span class="pl-dock-status" id="meDockStatus">T1 34.6 N • T2 34.6 N</span>
+      </div>
+    </div>
+
+    <section id="panelCharts" class="pl-charts-panel" hidden aria-label="กราฟวิเคราะห์ข้อมูลสด">
+      <div class="pl-charts-header">
+        <div class="pl-charts-header-row">
+          <h2>กราฟวิเคราะห์สมดุลกล</h2>
+          <button type="button" class="pl-chip-btn pl-charts-sheet-btn" id="meChartsSheetBtn">ปรับค่าทั้งหมด</button>
+        </div>
+        <p>วิเคราะห์แรงตึงเชือกตามมุมเอียง แรงบานพับคานยึดลวด แรงเสียดทานบันไดพิงกำแพง และแผนที่โซนไถล vs ล้มคว่ำ</p>
+      </div>
+      <div class="pl-chart-grid">
+        <article class="pl-chart-card">
+          <h2>แรงตึงเชือก <span data-latex="T(\theta)">T(θ)</span> เทียบขีดจำกัด <span data-latex="T_{\max}">T<sub>max</sub></span></h2>
+          <div class="chart-formula" data-latex="T(\theta) = \frac{mg}{2\sin\theta}\;(\theta_1 = \theta_2 = \theta)">T(θ) = mg / (2 sinθ) (กรณีสมมาตร θ<sub>1</sub> = θ<sub>2</sub> = θ)</div>
+          <p>พื้นที่สีแดงเหนือเส้นประคือโซนเชือกขาด (<span data-latex="T > T_{\max}">T &gt; T<sub>max</sub></span>)</p>
+          <canvas id="meChartConcurrent" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>ความตึงลวด <span data-latex="T(x)">T(x)</span> และแรงบานพับ <span data-latex="R(x)">R(x)</span></h2>
+          <div class="chart-formula" data-latex="T(x) = \frac{m_{\text{คาน}}g(L/2) + Mgx}{L\sin\phi}">T(x) = (m<sub>คาน</sub>gL/2 + Mgx) / (L sinφ)</div>
+          <p>สีม่วง <span data-latex="T(x)">T(x)</span> • สีฟ้า <span data-latex="R(x) = \sqrt{R_x^2 + R_y^2}">R(x)</span> ตามระยะแขวนมวล</p>
+          <canvas id="meChartBoom" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>แรงเสียดทานบันได <span data-latex="f_s(\theta)">f<sub>s</sub>(θ)</span> เทียบ <span data-latex="f_{s,\max}">f<sub>s,max</sub></span></h2>
+          <div class="chart-formula" data-latex="\tan\theta_{\min} = \frac{r_{\mathrm{CM}} - \mu_s\mu_w(1-r_{\mathrm{CM}})}{\mu_s}">tanθ<sub>min</sub> = (r<sub>CM</sub> − μ<sub>s</sub>μ<sub>w</sub>(1 − r<sub>CM</sub>)) / μ<sub>s</sub></div>
+          <p>เส้นประแดงแนวตั้งคือมุมวิกฤต <span data-latex="\theta_{\min}">θ<sub>min</sub></span> ก่อนบันไดไถล</p>
+          <canvas id="meChartLadder" class="pl-chart-canvas"></canvas>
+        </article>
+        <article class="pl-chart-card">
+          <h2>เส้นแบ่งเขต <span data-latex="P_{\mathrm{slide}}(y)">P<sub>slide</sub>(y)</span> เทียบ <span data-latex="P_{\mathrm{topple}}(y)">P<sub>topple</sub>(y)</span></h2>
+          <div class="chart-formula" data-latex="P_{\mathrm{slide}} = \mu_s mg,\quad P_{\mathrm{topple}} = \frac{mgb}{2y}">P<sub>slide</sub> = μ<sub>s</sub>mg , P<sub>topple</sub> = mgb / (2y)</div>
+          <p>ชี้โซนสมดุลอยู่นิ่ง • ไถลก่อน • ล้มคว่ำก่อน พร้อมจุดตัด <span data-latex="y_{\mathrm{crit}}">y<sub>crit</sub></span></p>
+          <canvas id="meChartSlideTopple" class="pl-chart-canvas"></canvas>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="pl-popover" id="meDisplayPopover" role="dialog" aria-label="ตั้งค่าการแสดงผล" hidden>
+    <div class="pl-popover-head">
+      <h3>ตั้งค่าการแสดงผล</h3>
+      <button type="button" class="pl-icon-close" id="meDisplayCloseBtn" aria-label="ปิดหน้าต่างแสดงผล">&times;</button>
+    </div>
+    <label class="pl-switch-row" for="popShowForce">
+      <span>เวกเตอร์แรง <span data-latex="T, R, N, f_s">T, R, N, f<sub>s</sub></span></span>
+      <input type="checkbox" id="popShowForce" checked>
+    </label>
+    <label class="pl-switch-row" for="popShowSecondary">
+      <span>ป้ายกำกับรอง</span>
+      <input type="checkbox" id="popShowSecondary" checked>
+    </label>
+    <label class="pl-switch-row" for="popShowFbd">
+      <span>แผนภาพแรงอิสระ (FBD)</span>
+      <input type="checkbox" id="popShowFbd">
+    </label>
+    <label class="pl-switch-row" for="popShowMechBar">
+      <span>กล่องสรุปกลไก</span>
+      <input type="checkbox" id="popShowMechBar" checked>
+    </label>
+    <div class="pl-switch-row">
+      <span>ความเร่งโน้มถ่วง <span data-latex="g">g</span> (m/s²)</span>
+      <div class="pl-g-seg" role="group" aria-label="เลือกค่าความเร่งโน้มถ่วง">
+        <button type="button" data-gravity-opt="9.8" aria-pressed="true">9.8</button>
+        <button type="button" data-gravity-opt="10" aria-pressed="false">10</button>
+      </div>
+    </div>
+    <div class="pl-pop-actions">
+      <button type="button" class="pl-mini-btn" id="meMechToggleBtn" aria-pressed="true">ซ่อน/แสดงสรุปกลไก</button>
+      <button type="button" class="pl-mini-btn is-accent" id="btnExportDiagramPng" hidden>ส่งออก Diagram PNG</button>
+      <button type="button" class="pl-mini-btn" id="btnCopyQuizLink" title="คลิกคัดลอกลิงก์ฝัง (Shift+คลิก คัดลอกโค้ดข้อสอบ)">คัดลอกลิงก์ฝังข้อสอบ</button>
+    </div>
+  </div>
+
+  <dialog id="guideDialog" class="pl-guide-dialog" aria-labelledby="guideTitle">
+    <div class="pl-guide-head">
+      <h2 id="guideTitle">คู่มือสรุป: สมดุลกล</h2>
+      <button type="button" class="pl-icon-close" id="closeGuideBtn" aria-label="ปิดคู่มือ">&times;</button>
+    </div>
+    <p><strong>1. สมดุลแรงพบกัน &amp; ทฤษฎีบทลามี:</strong> <span data-latex="\frac{T_1}{\sin\alpha} = \frac{T_2}{\sin\beta} = \frac{mg}{\sin\gamma}">T<sub>1</sub>/sinα = T<sub>2</sub>/sinβ = mg/sinγ</span> ยิ่งเชือกตึงใกล้แนวระดับ แรงดึงยิ่งพุ่งสูงและขาดได้ง่าย</p>
+    <p><strong>2. โมเมนต์ &amp; คานยึดลวด:</strong> <span data-latex="\Sigma\tau = 0">Στ = 0</span> คือผลรวมโมเมนต์ทวนเข็ม Στ<sub>ทวน</sub> เท่ากับตามเข็ม Στ<sub>ตาม</sub> และคานยื่นจะเริ่มกระดกเมื่อ N<sub>A</sub> = 0</p>
+    <p><strong>3. บันไดพิงกำแพง:</strong> เมื่อกำแพงลื่น (μ<sub>w</sub> = 0) จะแก้สมการได้ทุกมุม หากเอียงต่ำกว่า θ<sub>min</sub> แรงเสียดทานสถิต f<sub>s</sub> จะไม่พอต้านและบันไดจะไถล</p>
+    <p><strong>4. ไถล vs ล้มคว่ำ:</strong> เปรียบเทียบ P<sub>slide</sub> = μ<sub>s</sub>mg กับ P<sub>topple</sub> = mgb/(2y) หรือ tanα<sub>slide</sub> = μ<sub>s</sub> กับ tanα<sub>topple</sub> = b/h ตามตำราเรียนมาตรฐาน</p>
+  </dialog>
+
+  <script type="module">
+    import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
+    import { initMechanicalEquilibriumApp } from './js/app.js?v=1';
+    initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMode });
+  </script>
+  <div class="pl-term-popover" id="meTermPopover" role="dialog" aria-modal="false" hidden>
+    <div class="pl-term-popover-head">
+      <h4 class="pl-term-popover-title">คำศัพท์</h4>
+      <button type="button" class="pl-term-popover-close" aria-label="ปิดคำอธิบาย">&times;</button>
+    </div>
+    <p class="pl-term-popover-body"></p>
+  </div>
+  <button type="button" class="pl-touch-orbit-pill" id="meTouchOrbitBtn" aria-pressed="false">แตะเพื่อหมุน 3 มิติ</button>
+</body>
+
+</html>
