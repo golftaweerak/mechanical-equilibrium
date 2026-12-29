@@ -312,7 +312,7 @@ test('Smoke render all 7 subviews (3D fallback, Diagram Dark/Light/printWhite, F
   }
 });
 
-test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=4 singleton & SW match', () => {
+test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=5 singleton & SW match', () => {
   const emojiRe = /\p{Extended_Pictographic}/gu;
   const bannedRe = /สสวท|สอวน|\bIPST\b|\bPOSN\b|\bIPhO\b|ค่าย\s*[12]|ว30162/i;
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -335,7 +335,7 @@ test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=4 singleton & SW m
   assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v4'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v5'/);
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
   assert.match(app, /registerLabMissions/);
