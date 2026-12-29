@@ -148,9 +148,37 @@ test('Mode 3: Ladder equilibrium, smooth & rough wall θmin, and constant-length
   // Near-critical angle continuity as wallMuS -> 0+ (slipping regime)
   const smoothSlip = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
   const tinyRoughSlip = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 1e-5, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(Math.abs(tinyRoughSlip.nWall - smoothSlip.nWall) < 0.05);
   assert.ok(Math.abs(tinyRoughSlip.nWall - smoothSlip.fsMax) < 0.05);
   assert.ok(Math.abs(tinyRoughSlip.nFloor - smoothSlip.nFloor) < 0.05);
+  assert.ok(Math.abs(tinyRoughSlip.tauCCW - smoothSlip.tauCCW) < 0.2);
   assert.ok(tinyRoughSlip.fWall < 0.01);
+
+  // Slipping continuity at 30° and 55° (with low muS) across wallMuS = 0 -> 1e-5
+  for (const cfg of [
+    { ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 30, muS: 0.45, climberMassKg: 60, climberFrac: 0.5, g: 10 },
+    { ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 55, muS: 0.25, climberMassKg: 60, climberFrac: 0.5, g: 10 }
+  ]) {
+    const s0 = solveLadderEquilibrium({ ...cfg, wallMuS: 0 });
+    const s1 = solveLadderEquilibrium({ ...cfg, wallMuS: 1e-5 });
+    assert.equal(s0.isSlipping, true);
+    assert.equal(s1.isSlipping, true);
+    assert.ok(Math.abs(s1.nWall - s0.nWall) < 0.05, `ΔnWall too large at ${cfg.ladderAngleDeg}°: ${Math.abs(s1.nWall - s0.nWall)}`);
+    assert.ok(Math.abs(s1.tauCCW - s0.tauCCW) < 0.2, `ΔtauCCW too large at ${cfg.ladderAngleDeg}°: ${Math.abs(s1.tauCCW - s0.tauCCW)}`);
+  }
+
+  // Continuity across thetaMinDeg ± 0.01° for both smooth and rough walls
+  for (const wallMuS of [0, 0.25]) {
+    const baseCfg = { ladderLengthM: 4.0, ladderMassKg: 12, muS: 0.45, wallMuS, climberMassKg: 60, climberFrac: 0.5, g: 10 };
+    const tMin = solveLadderEquilibrium({ ...baseCfg, ladderAngleDeg: 60 }).thetaMinDeg;
+    const below = solveLadderEquilibrium({ ...baseCfg, ladderAngleDeg: tMin - 0.01 });
+    const above = solveLadderEquilibrium({ ...baseCfg, ladderAngleDeg: tMin + 0.01 });
+    assert.equal(below.isSlipping, true);
+    assert.equal(above.isSlipping, false);
+    assert.ok(Math.abs(above.nWall - below.nWall) < 0.5, `ΔnWall across θmin at wallMuS=${wallMuS}: ${Math.abs(above.nWall - below.nWall)}`);
+    assert.ok(Math.abs(above.nFloor - below.nFloor) < 0.5, `ΔnFloor across θmin at wallMuS=${wallMuS}: ${Math.abs(above.nFloor - below.nFloor)}`);
+    assert.ok(Math.abs(above.tauCCW - below.tauCCW) < 2.0, `ΔtauCCW across θmin at wallMuS=${wallMuS}: ${Math.abs(above.tauCCW - below.tauCCW)}`);
+  }
 });
 
 test('Mode 4A & 4B: Push/tilt sliding vs toppling, xN shift, yCrit & boundaries', () => {
@@ -284,7 +312,7 @@ test('Smoke render all 7 subviews (3D fallback, Diagram Dark/Light/printWhite, F
   }
 });
 
-test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=3 singleton & SW match', () => {
+test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=4 singleton & SW match', () => {
   const emojiRe = /\p{Extended_Pictographic}/gu;
   const bannedRe = /สสวท|สอวน|\bIPST\b|\bPOSN\b|\bIPhO\b|ค่าย\s*[12]|ว30162/i;
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -307,7 +335,7 @@ test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=3 singleton & SW m
   assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v3'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v4'/);
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
   assert.match(app, /registerLabMissions/);

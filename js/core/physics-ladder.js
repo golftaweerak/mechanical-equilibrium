@@ -42,53 +42,41 @@ export function solveLadderEquilibrium({
   let fsActual;
   let isSlipping;
 
-  if (!isRoughWall) {
-    // Smooth wall (muW = 0): statically determinate for all angles
-    nFloor = WTotal;
-    nWall = ((0.5 * mL + mp * frac) * effG) / Math.tan(theta);
+  // Exact equilibrium & limiting-friction slip model unified across smooth (muW = 0) and rough (muW > 0) walls.
+  // Smoothly continuous as wallMuS -> 0+ (both safe and slipping) and satisfies ΣFx = 0, ΣFy = 0, Στ = 0 when safe.
+  const tanTheta = Math.tan(theta);
+  const thetaMinSmoothDeg = Math.atan(rCM / muFloor) * RAD2DEG;
+  isSlipping = thetaDeg < thetaMinDeg - 1e-4;
+
+  if (isSlipping) {
+    // Both contacts at limiting friction (impending/active slip)
+    const denom = 1 + muFloor * muWall;
+    nFloor = WTotal / denom;
+    nWall = (muFloor * WTotal) / denom;
+    fWall = muWall * nWall;
+    fsMax = muFloor * nFloor;
+    fsRequired = Math.max(0, (rCM * WTotal - fWall) / tanTheta);
+    fsActual = fsMax;
+  } else if (!isRoughWall || thetaDeg >= thetaMinSmoothDeg - 1e-6) {
+    // Safe even without wall friction: fWall = 0 -> identical to smooth-wall solution
     fWall = 0;
+    nFloor = WTotal;
+    nWall = (rCM * WTotal) / tanTheta;
     fsRequired = nWall;
     fsMax = muFloor * nFloor;
-    isSlipping = fsRequired > fsMax + 1e-6;
-    fsActual = isSlipping ? fsMax : fsRequired;
+    fsActual = fsRequired;
   } else {
-    // Rough wall (muW > 0): exact equilibrium with minimum wall friction needed to prevent slip.
-    // Smoothly continuous as wallMuS -> 0+ and always satisfies ΣFx = 0, ΣFy = 0, Στ = 0 when safe.
-    const tanTheta = Math.tan(theta);
-    const thetaMinSmoothDeg = Math.atan(rCM / muFloor) * RAD2DEG;
-    isSlipping = thetaDeg < thetaMinDeg - 1e-4;
-
-    if (isSlipping) {
-      // Both contacts at limiting friction (impending/active slip)
-      const denom = 1 + muFloor * muWall;
-      nFloor = WTotal / denom;
-      nWall = (muFloor * WTotal) / denom;
-      fWall = muWall * nWall;
-      fsMax = muFloor * nFloor;
-      fsRequired = Math.max(0, (rCM * WTotal - fWall) / tanTheta);
-      fsActual = fsMax;
-    } else if (thetaDeg >= thetaMinSmoothDeg - 1e-6) {
-      // Safe even without wall friction: fWall = 0 -> identical to smooth-wall solution
-      fWall = 0;
-      nFloor = WTotal;
-      nWall = (rCM * WTotal) / tanTheta;
-      fsRequired = nWall;
-      fsMax = muFloor * nFloor;
-      fsActual = fsRequired;
-    } else {
-      // Safe only with wall friction (thetaMinDeg <= thetaDeg < thetaMinSmoothDeg):
-      // Minimum wall friction such that fsFloor = muFloor * nFloor (exact moment balance)
-      const fWallReq = (WTotal * (rCM - muFloor * tanTheta)) / Math.max(1e-6, 1 - muFloor * tanTheta);
-      const nFloorEq = WTotal - fWallReq;
-      const nWallEq = (rCM * WTotal - fWallReq) / tanTheta;
-      const fWallMax = muWall * nWallEq;
-      fWall = Math.max(0, Math.min(fWallMax, fWallReq));
-      nFloor = WTotal - fWall;
-      nWall = (rCM * WTotal - fWall) / tanTheta;
-      fsRequired = nWall;
-      fsMax = muFloor * nFloor;
-      fsActual = Math.min(fsMax, fsRequired);
-    }
+    // Safe only with wall friction (thetaMinDeg <= thetaDeg < thetaMinSmoothDeg):
+    // Minimum wall friction such that fsFloor = muFloor * nFloor (exact moment balance)
+    const fWallReq = (WTotal * (rCM - muFloor * tanTheta)) / Math.max(1e-6, 1 - muFloor * tanTheta);
+    const nWallEq = (rCM * WTotal - fWallReq) / tanTheta;
+    const fWallMax = muWall * nWallEq;
+    fWall = Math.max(0, Math.min(fWallMax, fWallReq));
+    nFloor = WTotal - fWall;
+    nWall = (rCM * WTotal - fWall) / tanTheta;
+    fsRequired = nWall;
+    fsMax = muFloor * nFloor;
+    fsActual = Math.min(fsMax, fsRequired);
   }
 
   const tauCW = (0.5 * mL + mp * frac) * effG * L * Math.cos(theta);
