@@ -15,12 +15,12 @@ import {
   drawTikzFulcrum,
   drawTikzTorqueArc
 } from '../../share/realworld/tikz-diagram-core.js?v=10';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=1';
-import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=1';
-import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=1';
-import { evaluateLadderAt } from '../core/physics-ladder.js?v=1';
-import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=1';
-import { drawLamiRatioStrip } from './mode1-concurrent.js?v=1';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=2';
+import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=2';
+import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=2';
+import { evaluateLadderAt } from '../core/physics-ladder.js?v=2';
+import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=2';
+import { drawLamiRatioStrip } from './mode1-concurrent.js?v=2';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const DEG2RAD = Math.PI / 180;
@@ -80,33 +80,53 @@ function drawDiagramMode1(ctx, rect, state, tp, lPal, { compact = false, hideBot
   });
 
   const knotX = sRect.x + leftW * 0.52;
-  const knotY = ceilY + clamp(sRect.h * 0.30, 62, 128);
+  const knotBaseY = ceilY + clamp(sRect.h * 0.30, 62, 128);
+  const dropPx = sol.isSnapped ? clamp(ev.dropM * 56, 0, Math.max(0, sRect.y + sRect.h - knotBaseY - 92)) : 0;
+  const knotY = knotBaseY + dropPx;
   const isHoriz1 = sol.theta1Deg <= 2;
+  const isHoriz2 = sol.theta2Deg <= 2;
 
-  const maxSpanL = knotX - ceilL - 10;
-  const maxSpanR = ceilR - knotX - 10;
-  const dy = knotY - ceilY;
-  const p1x = isHoriz1 ? ceilL + 4 : Math.max(ceilL + 8, knotX - dy / Math.max(0.16, Math.tan(th1)));
-  const p1y = isHoriz1 ? knotY : (Math.abs(knotX - p1x) >= maxSpanL - 1 ? knotY - (knotX - p1x) * Math.tan(th1) : ceilY);
-  const p2x = Math.min(ceilR - 8, knotX + dy / Math.max(0.16, Math.tan(th2)));
-  const p2y = Math.abs(p2x - knotX) >= maxSpanR - 1 ? knotY - (p2x - knotX) * Math.tan(th2) : ceilY;
+  const postInnerL = ceilL + 4;
+  const postInnerR = ceilR - 4;
+  const dy = knotBaseY - ceilY;
+  const dx1 = isHoriz1 ? Infinity : dy / Math.max(1e-4, Math.tan(th1));
+  const dx2 = isHoriz2 ? Infinity : dy / Math.max(1e-4, Math.tan(th2));
+  const onWallL = isHoriz1 || (sol.theta1Deg < 35 && dx1 >= (knotX - postInnerL));
+  const onWallR = isHoriz2 || (sol.theta2Deg < 35 && dx2 >= (postInnerR - knotX));
 
-  if (isHoriz1) {
-    drawTikzHatchedSurface(ctx, ceilL + 4, ceilY, ceilL + 4, knotY + 46, {
+  const p1x = onWallL ? postInnerL : Math.max(postInnerL, knotX - dx1);
+  const p1y = onWallL ? clamp(knotBaseY - (knotX - postInnerL) * Math.tan(th1), ceilY, knotBaseY) : ceilY;
+  const p2x = onWallR ? postInnerR : Math.min(postInnerR, knotX + dx2);
+  const p2y = onWallR ? clamp(knotBaseY - (postInnerR - knotX) * Math.tan(th2), ceilY, knotBaseY) : ceilY;
+
+  if (onWallL) {
+    drawTikzHatchedSurface(ctx, postInnerL, ceilY, postInnerL, knotBaseY + 46, {
       side: 'left', color: tp.ink, hatchColor: tp.hatch, depth: 10, spacing: 8
     });
+    ctx.save(); ctx.fillStyle = tp.accent; ctx.beginPath(); ctx.arc(p1x, p1y, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  if (onWallR) {
+    drawTikzHatchedSurface(ctx, postInnerR, ceilY, postInnerR, knotBaseY + 46, {
+      side: 'right', color: tp.ink, hatchColor: tp.hatch, depth: 10, spacing: 8
+    });
+    ctx.save(); ctx.fillStyle = tp.accent; ctx.beginPath(); ctx.arc(p2x, p2y, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   }
 
-  // Ropes
+  // Ropes (split to midpoints when snapped, matching 3D)
+  const r1EndX = sol.isSnapped && (sol.snappedRope === 'rope1' || sol.snappedRope === 'both') ? (p1x + knotX) * 0.5 - 12 : knotX;
+  const r1EndY = sol.isSnapped && (sol.snappedRope === 'rope1' || sol.snappedRope === 'both') ? (p1y + knotBaseY) * 0.5 : knotY;
+  const r2EndX = sol.isSnapped && (sol.snappedRope === 'rope2' || sol.snappedRope === 'both') ? (p2x + knotX) * 0.5 + 12 : knotX;
+  const r2EndY = sol.isSnapped && (sol.snappedRope === 'rope2' || sol.snappedRope === 'both') ? (p2y + knotBaseY) * 0.5 : knotY;
+
   ctx.save();
   ctx.lineWidth = 2.2;
   ctx.strokeStyle = (sol.snappedRope === 'rope1' || sol.snappedRope === 'both') ? tp.mg : tp.t;
   if (sol.snappedRope === 'rope1' || sol.snappedRope === 'both') ctx.setLineDash([5, 4]);
-  ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(knotX, knotY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(r1EndX, r1EndY); ctx.stroke();
   ctx.setLineDash([]);
   ctx.strokeStyle = (sol.snappedRope === 'rope2' || sol.snappedRope === 'both') ? tp.mg : tp.t;
   if (sol.snappedRope === 'rope2' || sol.snappedRope === 'both') ctx.setLineDash([5, 4]);
-  ctx.beginPath(); ctx.moveTo(p2x, p2y); ctx.lineTo(knotX, knotY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(p2x, p2y); ctx.lineTo(r2EndX, r2EndY); ctx.stroke();
   ctx.restore();
 
   // Horizontal dashed guide for theta angles
@@ -211,12 +231,15 @@ function drawDiagramMode2(ctx, rect, state, tp, lPal, { compact = false, hideHea
       g: state.g
     });
     const wallX = rect.x + Math.max(66, rect.w * 0.17);
-    const beamY = rect.y + rect.h * 0.58;
-    const beamLenPx = clamp(rect.w * 0.58, 160, 380);
-    const scaleL = beamLenPx / sol.beamLengthM;
     const phi = sol.wireAngleDeg * DEG2RAD;
+    const beamY = rect.y + rect.h * (sol.wireAngleDeg > 45 ? 0.64 : 0.58);
+    // Scale beamLenPx dynamically so wallTopY never clamps prematurely up to 75 deg (0 deg divergence)
+    const maxRise = Math.max(60, beamY - 8 - (rect.y + 42));
+    const maxBeamByAngle = maxRise / Math.max(0.05, Math.tan(phi));
+    const beamLenPx = clamp(Math.min(rect.w * 0.58, maxBeamByAngle), 44, 380);
+    const scaleL = beamLenPx / sol.beamLengthM;
     const endX = wallX + beamLenPx;
-    const wallTopY = Math.max(rect.y + 42, beamY - beamLenPx * Math.tan(phi));
+    const wallTopY = (beamY - 8) - beamLenPx * Math.tan(phi);
 
     drawTikzHatchedSurface(ctx, wallX, wallTopY - 22, wallX, beamY + 76, {
       side: 'left', color: tp.ink, hatchColor: tp.hatch, depth: 12, spacing: 9
@@ -238,12 +261,14 @@ function drawDiagramMode2(ctx, rect, state, tp, lPal, { compact = false, hideHea
     drawTikzAngleArc(ctx, endX, beamY - 8, 34, Math.PI, Math.PI + phi, { color: tp.angle, lineWidth: 1.5 });
     pushLabel(q, `φ=${sol.wireAngleDeg.toFixed(0)}°`, endX - 50, beamY - 22, { tp, lPal, color: tp.angle, fontSize: 10 });
 
-    // Hanging mass M
+    // Hanging mass M (hidden when loadMassKg === 0)
     const mx = wallX + sol.loadX * scaleL;
-    ctx.save(); ctx.strokeStyle = tp.ink; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(mx, beamY + 8); ctx.lineTo(mx, beamY + 42); ctx.stroke(); ctx.restore();
-    drawTikzMassBlock(ctx, mx, beamY + 58, 40, 30, { fill: tp.woodFill, stroke: tp.ink, lineWidth: 1.7 });
-    pushLabel(q, 'M', mx, beamY + 59, { tp, lPal, fontSize: 11.5, weight: '700' });
+    if (sol.loadMassKg > 0.05) {
+      ctx.save(); ctx.strokeStyle = tp.ink; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(mx, beamY + 8); ctx.lineTo(mx, beamY + 42); ctx.stroke(); ctx.restore();
+      drawTikzMassBlock(ctx, mx, beamY + 58, 40, 30, { fill: tp.woodFill, stroke: tp.ink, lineWidth: 1.7 });
+      pushLabel(q, 'M', mx, beamY + 59, { tp, lPal, fontSize: 11.5, weight: '700' });
+    }
 
     // Dimensions
     drawTikzDimensionLine(ctx, wallX, beamY + 94, mx, beamY + 94, { color: tp.p, tick: 4 });
@@ -273,8 +298,10 @@ function drawDiagramMode2(ctx, rect, state, tp, lPal, { compact = false, hideHea
       const midX = wallX + beamLenPx * 0.5;
       drawTikzStealthArrow(ctx, midX, beamY, midX, beamY + 42, { color: tp.mg, lineWidth: 2.0, originDot: true });
       pushLabel(q, 'mคานg', midX, beamY + 54, { tp, lPal, color: tp.mg, fontSize: 10 });
-      drawTikzStealthArrow(ctx, mx, beamY + 73, mx, beamY + 73 + clamp(sol.wLoad * fScale, 28, 56), { color: tp.mg, lineWidth: 2.0 });
-      pushLabel(q, 'Mg', mx + 10, beamY + 73 + clamp(sol.wLoad * fScale, 28, 56) - 2, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
+      if (sol.wLoad > 0.5) {
+        drawTikzStealthArrow(ctx, mx, beamY + 73, mx, beamY + 73 + clamp(sol.wLoad * fScale, 28, 56), { color: tp.mg, lineWidth: 2.0 });
+        pushLabel(q, 'Mg', mx + 10, beamY + 73 + clamp(sol.wLoad * fScale, 28, 56) - 2, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
+      }
 
       drawTikzTorqueArc(ctx, wallX, beamY, 22, { dir: 'ccw', color: tp.t, lineWidth: 1.5 });
       drawTikzTorqueArc(ctx, wallX, beamY, 32, { dir: 'cw', color: tp.mg, lineWidth: 1.5, dashed: true });
@@ -306,16 +333,28 @@ function drawDiagramMode2(ctx, rect, state, tp, lPal, { compact = false, hideHea
   drawTikzFulcrum(ctx, xB, beamY + 8, { size: 22, color: tp.ink, hatchColor: tp.hatch });
 
   // Beam + mass (tilts CW about support B if tipping!)
+  const tiltRad = ev.tiltDeg * DEG2RAD;
+  const relLoad = (xA + sol.loadX * scaleL) - xB;
+  const rot2B = (lx, ly) => ({
+    x: xB + lx * Math.cos(tiltRad) - ly * Math.sin(tiltRad),
+    y: (beamY + 8) + lx * Math.sin(tiltRad) + ly * Math.cos(tiltRad)
+  });
+  const hasLoad2B = sol.loadMassKg > 0.05;
+
   ctx.save();
   ctx.translate(xB, beamY + 8);
-  ctx.rotate(ev.tiltDeg * DEG2RAD);
+  ctx.rotate(tiltRad);
   ctx.fillStyle = tp.blockFill; ctx.strokeStyle = tp.ink; ctx.lineWidth = 1.9;
   ctx.fillRect(xA - xB, -16, beamLenPx, 16);
   ctx.strokeRect(xA - xB, -16, beamLenPx, 16);
-  const relLoad = (xA + sol.loadX * scaleL) - xB;
-  drawTikzMassBlock(ctx, relLoad, -32, 38, 30, { fill: tp.woodFill, stroke: tp.ink, lineWidth: 1.7 });
-  pushLabel(q, 'M', relLoad + xB, beamY - 24, { tp, lPal, fontSize: 11, weight: '700' });
+  if (hasLoad2B) {
+    drawTikzMassBlock(ctx, relLoad, -31, 38, 30, { fill: tp.woodFill, stroke: tp.ink, lineWidth: 1.7 });
+  }
   ctx.restore();
+  if (hasLoad2B) {
+    const mLblPt = rot2B(relLoad, -31);
+    pushLabel(q, 'M', mLblPt.x, mLblPt.y, { tp, lPal, fontSize: 11, weight: '700' });
+  }
 
   const showFbdVecs2B = Boolean(state.showFBD && state.layers?.showForceVec !== false);
   if (showFbdVecs2B) {
@@ -328,13 +367,13 @@ function drawDiagramMode2(ctx, rect, state, tp, lPal, { compact = false, hideHea
     }
     drawTikzStealthArrow(ctx, xB, beamY + 8, xB, beamY + 8 - clamp(sol.NB * fScale, 32, 74), { color: tp.n, lineWidth: 2.2, originDot: true });
     pushLabel(q, `NB=${sol.NB.toFixed(0)} N`, xB, beamY - 68, { tp, lPal, color: tp.n, fontSize: 10, weight: '700' });
-    const midX = xA + beamLenPx * 0.5;
-    drawTikzStealthArrow(ctx, midX, beamY, midX, beamY + 42, { color: tp.mg, lineWidth: 2.0, originDot: true });
-    pushLabel(q, 'mคานg', midX, beamY + 52, { tp, lPal, color: tp.mg, fontSize: 10 });
+    const midPt = rot2B((xA + beamLenPx * 0.5) - xB, -8);
+    drawTikzStealthArrow(ctx, midPt.x, midPt.y, midPt.x, midPt.y + 42, { color: tp.mg, lineWidth: 2.0, originDot: true });
+    pushLabel(q, 'mคานg', midPt.x, midPt.y + 52, { tp, lPal, color: tp.mg, fontSize: 10 });
     if (sol.wLoad > 0.5) {
-      const lx = xA + sol.loadX * scaleL;
-      drawTikzStealthArrow(ctx, lx, beamY - 8, lx, beamY + 38, { color: tp.mg, lineWidth: 1.9, originDot: true });
-      pushLabel(q, 'Mg', lx + 10, beamY + 36, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
+      const lPt = rot2B(relLoad, -16);
+      drawTikzStealthArrow(ctx, lPt.x, lPt.y, lPt.x, lPt.y + 46, { color: tp.mg, lineWidth: 1.9, originDot: true });
+      pushLabel(q, 'Mg', lPt.x + 10, lPt.y + 44, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
     }
   }
 
@@ -447,44 +486,54 @@ function drawDiagramMode4(ctx, rect, state, tp, lPal, { compact = false, hideHea
     const floorY = rect.y + rect.h * 0.72;
     drawTikzHatchedSurface(ctx, rect.x + 28, floorY, rect.x + rect.w - 28, floorY, { side: 'below', color: tp.ink, hatchColor: tp.hatch, depth: 12, spacing: 9 });
     const cx = rect.x + rect.w * 0.50 + (sol.regime === 'sliding' ? ev.slideDistM * 26 : 0);
+    const pivX = cx + bw * 0.5;
+    const tipRad = ev.tipDeg * DEG2RAD;
+    const toScreen4A = (lx, ly) => ({
+      x: pivX + lx * Math.cos(tipRad) - ly * Math.sin(tipRad),
+      y: floorY + lx * Math.sin(tipRad) + ly * Math.cos(tipRad)
+    });
 
     ctx.save();
-    ctx.translate(cx + bw * 0.5, floorY);
-    ctx.rotate(ev.tipDeg * DEG2RAD);
+    ctx.translate(pivX, floorY);
+    ctx.rotate(tipRad);
     drawTikzMassBlock(ctx, -bw * 0.5, -bh * 0.5, bw, bh, { fill: tp.blockFill, stroke: tp.ink, lineWidth: 2.0 });
-    // CG cross + dashed vertical plumb line
+    // CG cross
     ctx.strokeStyle = tp.mg; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.moveTo(-bw * 0.5 - 6, -bh * 0.5); ctx.lineTo(-bw * 0.5 + 6, -bh * 0.5); ctx.moveTo(-bw * 0.5, -bh * 0.5 - 6); ctx.lineTo(-bw * 0.5, -bh * 0.5 + 6); ctx.stroke();
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(-bw * 0.5, -bh * 0.5); ctx.lineTo(-bw * 0.5, 0); ctx.stroke();
-    ctx.setLineDash([]);
     ctx.restore();
 
-    pushLabel(q, 'CG', cx, floorY - bh * 0.5 - 14, { tp, lPal, color: tp.mg, fontSize: 10.5, weight: '700' });
+    const cgPt = toScreen4A(-bw * 0.5, -bh * 0.5);
+    // Vertical CG plumb line straight down in screen space
+    ctx.save();
+    ctx.strokeStyle = tp.mg; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(cgPt.x, cgPt.y); ctx.lineTo(cgPt.x, floorY + 2); ctx.stroke();
+    ctx.restore();
+    pushLabel(q, 'CG', cgPt.x, cgPt.y - 14, { tp, lPal, color: tp.mg, fontSize: 10.5, weight: '700' });
 
-    // Applied push force P at height y
+    // Applied push force P at height y (rotates with tipping corner)
     const showFbdVecs4 = Boolean(state.showFBD && state.layers?.showForceVec !== false);
     if (state.layers?.showForceVec !== false && sol.pushForceN > 0.2) {
-      const py = floorY - sol.pushHeightM * pxPerM;
+      const pushPt = toScreen4A(-bw, -sol.pushHeightM * pxPerM);
       const pLen = clamp(sol.pushForceN * 1.15, 28, 86);
-      drawTikzStealthArrow(ctx, cx - bw * 0.5 - pLen, py, cx - bw * 0.5, py, { color: tp.f, lineWidth: 2.3 });
-      pushLabel(q, `P=${sol.pushForceN.toFixed(0)} N`, cx - bw * 0.5 - pLen - 6, py - 8, { tp, lPal, color: tp.f, align: 'right', fontSize: 10.5, weight: '700' });
+      drawTikzStealthArrow(ctx, pushPt.x - pLen, pushPt.y, pushPt.x, pushPt.y, { color: tp.f, lineWidth: 2.3 });
+      pushLabel(q, `P=${sol.pushForceN.toFixed(0)} N`, pushPt.x - pLen - 6, pushPt.y - 8, { tp, lPal, color: tp.f, align: 'right', fontSize: 10.5, weight: '700' });
     }
 
-    // FBD vectors (N at xN, mg, fs) gated on FBD toggle
+    // FBD vectors (N at xN, mg, fs) gated on FBD toggle & rotated with tipping corner
     if (showFbdVecs4) {
-      const nx = cx + sol.xN * pxPerM;
-      drawTikzStealthArrow(ctx, nx, floorY, nx, floorY - 54, { color: tp.n, lineWidth: 2.2, originDot: true });
-      pushLabel(q, 'N', nx + 8, floorY - 54, { tp, lPal, color: tp.n, align: 'left', fontSize: 10.5, weight: '700' });
-      drawTikzStealthArrow(ctx, cx, floorY - bh * 0.5, cx, floorY - bh * 0.5 + 52, { color: tp.mg, lineWidth: 2.1, originDot: true });
-      pushLabel(q, 'mg', cx - 10, floorY - bh * 0.5 + 52, { tp, lPal, color: tp.mg, align: 'right', fontSize: 10.5, weight: '700' });
+      const nPt = toScreen4A(-bw * 0.5 + sol.xN * pxPerM, 0);
+      drawTikzStealthArrow(ctx, nPt.x, nPt.y, nPt.x, nPt.y - 54, { color: tp.n, lineWidth: 2.2, originDot: true });
+      pushLabel(q, 'N', nPt.x + 8, nPt.y - 54, { tp, lPal, color: tp.n, align: 'left', fontSize: 10.5, weight: '700' });
+      drawTikzStealthArrow(ctx, cgPt.x, cgPt.y, cgPt.x, cgPt.y + 52, { color: tp.mg, lineWidth: 2.1, originDot: true });
+      pushLabel(q, 'mg', cgPt.x - 10, cgPt.y + 52, { tp, lPal, color: tp.mg, align: 'right', fontSize: 10.5, weight: '700' });
       if (sol.fs > 0.2) {
-        drawTikzStealthArrow(ctx, cx + bw * 0.35, floorY, cx - bw * 0.35, floorY, { color: tp.f, lineWidth: 2.0 });
-        pushLabel(q, 'fs', cx, floorY + 18, { tp, lPal, color: tp.f, fontSize: 10.5 });
+        const fsPt = toScreen4A(sol.regime === 'toppling' ? 0 : -bw * 0.15, 0);
+        drawTikzStealthArrow(ctx, fsPt.x, fsPt.y, fsPt.x - bw * 0.7, fsPt.y, { color: tp.f, lineWidth: 2.0 });
+        pushLabel(q, 'fs', fsPt.x - bw * 0.35, fsPt.y + 18, { tp, lPal, color: tp.f, fontSize: 10.5 });
       }
       if (sol.xN > 0.02) {
-        drawTikzDimensionLine(ctx, cx, floorY + 34, nx, floorY + 34, { color: tp.p, tick: 4 });
-        pushLabel(q, `xN=${sol.xN.toFixed(2)} m`, (cx + nx) * 0.5, floorY + 46, { tp, lPal, color: tp.p, fontSize: 9.5 });
+        drawTikzDimensionLine(ctx, cx, floorY + 34, nPt.x, floorY + 34, { color: tp.p, tick: 4 });
+        pushLabel(q, `xN=${sol.xN.toFixed(2)} m`, (cx + nPt.x) * 0.5, floorY + 46, { tp, lPal, color: tp.p, fontSize: 9.5 });
       }
     }
     if (!hideHeader) {
@@ -517,35 +566,42 @@ function drawDiagramMode4(ctx, rect, state, tp, lPal, { compact = false, hideHea
   const sMid = rampLen * 0.56 - (sol.regime === 'sliding' ? ev.slideDistM * 24 : 0);
   const bx = rx0 + sMid * Math.cos(a);
   const by = ry0 - sMid * Math.sin(a);
+  const tipRad = ev.tipDeg * DEG2RAD;
+  const netAng = -(a + tipRad);
+  const pivX = bx - (bw * 0.5) * Math.cos(a);
+  const pivY = by + (bw * 0.5) * Math.sin(a);
+  const blockToScreen = (lx, ly) => ({
+    x: pivX + lx * Math.cos(netAng) - ly * Math.sin(netAng),
+    y: pivY + lx * Math.sin(netAng) + ly * Math.cos(netAng)
+  });
 
   ctx.save();
   ctx.translate(bx, by);
   ctx.rotate(-a);
   ctx.translate(-bw * 0.5, 0);
-  ctx.rotate(-ev.tipDeg * DEG2RAD);
+  ctx.rotate(-tipRad);
   drawTikzMassBlock(ctx, bw * 0.5, -bh * 0.5, bw, bh, { fill: tp.blockFill, stroke: tp.ink, lineWidth: 2.0 });
   ctx.restore();
 
-  // Vertical CG plumb line straight down in screen space
-  const cgX = bx - (bh * 0.5) * Math.sin(a);
-  const cgY = by - (bh * 0.5) * Math.cos(a);
+  // Vertical CG plumb line straight down in screen space (rotated with tipping corner)
+  const cgPt = blockToScreen(bw * 0.5, -bh * 0.5);
   ctx.save();
   ctx.strokeStyle = tp.mg; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(cgX, cgY); ctx.lineTo(cgX, cgY + Math.max(58, bh * 0.72)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cgPt.x, cgPt.y); ctx.lineTo(cgPt.x, cgPt.y + Math.max(58, bh * 0.72)); ctx.stroke();
   ctx.restore();
-  pushLabel(q, 'CG', cgX + 10, cgY - 8, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
+  pushLabel(q, 'CG', cgPt.x + 10, cgPt.y - 8, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10, weight: '700' });
 
   const showFbdVecs4B = Boolean(state.showFBD && state.layers?.showForceVec !== false);
   if (showFbdVecs4B) {
-    drawTikzStealthArrow(ctx, cgX, cgY, cgX, cgY + Math.max(58, bh * 0.72), { color: tp.mg, lineWidth: 2.1, originDot: true });
-    pushLabel(q, 'mg', cgX + 12, cgY + 52, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10.5, weight: '700' });
-    const nx = bx - sol.xN * pxPerM * Math.cos(a);
-    const ny = by + sol.xN * pxPerM * Math.sin(a);
-    drawTikzStealthArrow(ctx, nx, ny, nx - Math.sin(a) * 52, ny - Math.cos(a) * 52, { color: tp.n, lineWidth: 2.1, originDot: true });
-    pushLabel(q, 'N', nx - Math.sin(a) * 58, ny - Math.cos(a) * 58, { tp, lPal, color: tp.n, fontSize: 10.5, weight: '700' });
+    drawTikzStealthArrow(ctx, cgPt.x, cgPt.y, cgPt.x, cgPt.y + Math.max(58, bh * 0.72), { color: tp.mg, lineWidth: 2.1, originDot: true });
+    pushLabel(q, 'mg', cgPt.x + 12, cgPt.y + 52, { tp, lPal, color: tp.mg, align: 'left', fontSize: 10.5, weight: '700' });
+    const nPt = blockToScreen(bw * 0.5 - sol.xN * pxPerM, 0);
+    drawTikzStealthArrow(ctx, nPt.x, nPt.y, nPt.x - Math.sin(a) * 52, nPt.y - Math.cos(a) * 52, { color: tp.n, lineWidth: 2.1, originDot: true });
+    pushLabel(q, 'N', nPt.x - Math.sin(a) * 58, nPt.y - Math.cos(a) * 58, { tp, lPal, color: tp.n, fontSize: 10.5, weight: '700' });
     if (sol.fs > 0.2) {
-      drawTikzStealthArrow(ctx, bx, by, bx + Math.cos(a) * 44, by - Math.sin(a) * 44, { color: tp.f, lineWidth: 2.0 });
-      pushLabel(q, 'fs', bx + Math.cos(a) * 50, by - Math.sin(a) * 50, { tp, lPal, color: tp.f, fontSize: 10 });
+      const fsPt = blockToScreen(sol.regime === 'toppling' ? 0 : bw * 0.5, 0);
+      drawTikzStealthArrow(ctx, fsPt.x, fsPt.y, fsPt.x + Math.cos(a) * 44, fsPt.y - Math.sin(a) * 44, { color: tp.f, lineWidth: 2.0 });
+      pushLabel(q, 'fs', fsPt.x + Math.cos(a) * 50, fsPt.y - Math.sin(a) * 50, { tp, lPal, color: tp.f, fontSize: 10 });
     }
   }
 

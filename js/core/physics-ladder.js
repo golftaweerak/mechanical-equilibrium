@@ -52,15 +52,43 @@ export function solveLadderEquilibrium({
     isSlipping = fsRequired > fsMax + 1e-6;
     fsActual = isSlipping ? fsMax : fsRequired;
   } else {
-    // Rough wall (muW > 0): impending-slip model for thetaMin & limiting forces
-    const denom = 1 + muFloor * muWall;
-    nFloor = WTotal / denom;
-    nWall = (muFloor * WTotal) / denom;
-    fWall = muWall * nWall;
-    fsMax = muFloor * nFloor;
+    // Rough wall (muW > 0): exact equilibrium with minimum wall friction needed to prevent slip.
+    // Smoothly continuous as wallMuS -> 0+ and always satisfies ΣFx = 0, ΣFy = 0, Στ = 0 when safe.
+    const tanTheta = Math.tan(theta);
+    const thetaMinSmoothDeg = Math.atan(rCM / muFloor) * RAD2DEG;
     isSlipping = thetaDeg < thetaMinDeg - 1e-4;
-    fsRequired = Math.max(0, (rCM * WTotal - fWall) / Math.tan(theta));
-    fsActual = fsMax;
+
+    if (isSlipping) {
+      // Both contacts at limiting friction (impending/active slip)
+      const denom = 1 + muFloor * muWall;
+      nFloor = WTotal / denom;
+      nWall = (muFloor * WTotal) / denom;
+      fWall = muWall * nWall;
+      fsMax = muFloor * nFloor;
+      fsRequired = Math.max(0, (rCM * WTotal - fWall) / tanTheta);
+      fsActual = fsMax;
+    } else if (thetaDeg >= thetaMinSmoothDeg - 1e-6) {
+      // Safe even without wall friction: fWall = 0 -> identical to smooth-wall solution
+      fWall = 0;
+      nFloor = WTotal;
+      nWall = (rCM * WTotal) / tanTheta;
+      fsRequired = nWall;
+      fsMax = muFloor * nFloor;
+      fsActual = fsRequired;
+    } else {
+      // Safe only with wall friction (thetaMinDeg <= thetaDeg < thetaMinSmoothDeg):
+      // Minimum wall friction such that fsFloor = muFloor * nFloor (exact moment balance)
+      const fWallReq = (WTotal * (rCM - muFloor * tanTheta)) / Math.max(1e-6, 1 - muFloor * tanTheta);
+      const nFloorEq = WTotal - fWallReq;
+      const nWallEq = (rCM * WTotal - fWallReq) / tanTheta;
+      const fWallMax = muWall * nWallEq;
+      fWall = Math.max(0, Math.min(fWallMax, fWallReq));
+      nFloor = WTotal - fWall;
+      nWall = (rCM * WTotal - fWall) / tanTheta;
+      fsRequired = nWall;
+      fsMax = muFloor * nFloor;
+      fsActual = Math.min(fsMax, fsRequired);
+    }
   }
 
   const tauCW = (0.5 * mL + mp * frac) * effG * L * Math.cos(theta);

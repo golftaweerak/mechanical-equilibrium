@@ -126,6 +126,31 @@ test('Mode 3: Ladder equilibrium, smooth & rough wall θmin, and constant-length
 
   const curve = sampleLadderFrictionCurve({ ladderLengthM: 4.0, ladderMassKg: 12, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 }, 24);
   assert.equal(curve.points.length, 25);
+
+  // Rough-wall exact equilibrium (ΣFx = 0, ΣFy = 0, Στ = 0) across safe angles
+  for (const ang of [rough.thetaMinDeg, 45, 55, 65, 75]) {
+    const s = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: ang, muS: 0.45, wallMuS: 0.25, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+    assert.equal(s.isSlipping, false, `Should be safe at angle ${ang}`);
+    assert.ok(Math.abs(s.nWall - s.fsActual) < 1e-6, `ΣFx != 0 at ${ang}°: nWall=${s.nWall}, fsActual=${s.fsActual}`);
+    assert.ok(Math.abs((s.nFloor + s.fWall) - s.WTotal) < 1e-6, `ΣFy != 0 at ${ang}°`);
+    assert.ok(Math.abs(s.tauCCW - s.tauCW) < 1e-5, `Στ != 0 at ${ang}°: tauCCW=${s.tauCCW}, tauCW=${s.tauCW}`);
+    assert.ok(s.fWall <= s.wallMuS * s.nWall + 1e-6, `Wall friction exceeded limit at ${ang}°`);
+    assert.ok(s.fsActual <= s.fsMax + 1e-6, `Floor friction exceeded limit at ${ang}°`);
+  }
+  // Smooth-wall limit continuity as wallMuS -> 0+
+  const smoothSafe = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  const tinyRoughSafe = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 1e-4, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.equal(tinyRoughSafe.fWall, 0, 'fWall must be 0 when angle is above smooth-wall safe angle');
+  assert.ok(Math.abs(tinyRoughSafe.nWall - smoothSafe.nWall) < 1e-6);
+  assert.ok(Math.abs(tinyRoughSafe.fsActual - smoothSafe.fsActual) < 1e-6);
+  assert.ok(Math.abs(tinyRoughSafe.nFloor - smoothSafe.nFloor) < 1e-6);
+
+  // Near-critical angle continuity as wallMuS -> 0+ (slipping regime)
+  const smoothSlip = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  const tinyRoughSlip = solveLadderEquilibrium({ ladderLengthM: 4.0, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.45, wallMuS: 1e-5, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(Math.abs(tinyRoughSlip.nWall - smoothSlip.fsMax) < 0.05);
+  assert.ok(Math.abs(tinyRoughSlip.nFloor - smoothSlip.nFloor) < 0.05);
+  assert.ok(tinyRoughSlip.fWall < 0.01);
 });
 
 test('Mode 4A & 4B: Push/tilt sliding vs toppling, xN shift, yCrit & boundaries', () => {
@@ -259,7 +284,7 @@ test('Smoke render all 7 subviews (3D fallback, Diagram Dark/Light/printWhite, F
   }
 });
 
-test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=1 singleton & SW match', () => {
+test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=2 singleton & SW match', () => {
   const emojiRe = /\p{Extended_Pictographic}/gu;
   const bannedRe = /สสวท|สอวน|\bIPST\b|\bPOSN\b|\bIPhO\b|ค่าย\s*[12]|ว30162/i;
   const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
@@ -282,7 +307,7 @@ test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=1 singleton & SW m
   assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v1'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v2'/);
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
   assert.match(app, /registerLabMissions/);

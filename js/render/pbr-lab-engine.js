@@ -87,15 +87,16 @@ function getConcurrentScene(renderer) {
 
   for (const px of [-3.0, 3.0]) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, beamY + 1.45, 0.44), m.darkSteel);
-    col.position.set(px, (beamY - 1.45) * 0.5, -0.35);
+    col.position.set(px, (beamY - 1.45) * 0.5, 0);
     col.castShadow = true;
     scene.add(col);
   }
 
-  // Optional left vertical wall anchor post (shown when theta1 <= 2 deg)
+  // Optional left vertical wall anchor post (hidden; ropes anchor directly on z=0 gantry columns)
   const leftWallAnchor = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.2, 0.52), m.wallMat);
   leftWallAnchor.position.set(-2.95, 0.45, 0);
   leftWallAnchor.castShadow = true;
+  leftWallAnchor.visible = false;
   scene.add(leftWallAnchor);
 
   const rope1 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 10), m.ropeMat);
@@ -109,9 +110,13 @@ function getConcurrentScene(renderer) {
 
   const anchorL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), m.alumMat);
   const anchorR = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), m.alumMat);
+  const collarL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.48), m.brassMat);
+  const collarR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.48), m.brassMat);
+  collarL.visible = false;
+  collarR.visible = false;
 
-  scene.add(rope1, rope2, hangRope, knotRing, massGroup, anchorL, anchorR);
-  scenes.concurrent = { scene, camera, bench, beamY, leftWallAnchor, rope1, rope2, hangRope, knotRing, massGroup, massStack, anchorL, anchorR, ropeMat: m.ropeMat, warnMat: m.warnMat };
+  scene.add(rope1, rope2, hangRope, knotRing, massGroup, anchorL, anchorR, collarL, collarR);
+  scenes.concurrent = { scene, camera, bench, beamY, postInnerX: 2.89, leftWallAnchor, rope1, rope2, hangRope, knotRing, massGroup, massStack, anchorL, anchorR, collarL, collarR, ropeMat: m.ropeMat, warnMat: m.warnMat };
   return scenes.concurrent;
 }
 
@@ -128,26 +133,30 @@ export function renderConcurrentLab3D(ctx, rect, evalData, state, cam, isDark = 
   const knotX = 0;
   const knotY = 0.28;
   const isHoriz1 = sol.theta1Deg <= 2;
-  s.leftWallAnchor.visible = isHoriz1;
+  const isHoriz2 = sol.theta2Deg <= 2;
+  s.leftWallAnchor.visible = false;
 
-  // Compute ceiling / wall anchor points
-  const maxSpan = 2.65;
+  // Compute ceiling / gantry column anchor points directly on z = 0 frame
+  const postInnerX = s.postInnerX;
   const dy = s.beamY - knotY;
-  const p1 = isHoriz1
-    ? [-2.82, knotY, 0]
-    : [Math.max(-maxSpan, knotX - dy / Math.max(0.18, Math.tan(th1))), s.beamY, 0];
-  const p2 = [Math.min(maxSpan, knotX + dy / Math.max(0.18, Math.tan(th2))), s.beamY, 0];
+  const dx1 = isHoriz1 ? Infinity : dy / Math.max(1e-4, Math.tan(th1));
+  const dx2 = isHoriz2 ? Infinity : dy / Math.max(1e-4, Math.tan(th2));
+  const onColL = isHoriz1 || sol.theta1Deg < 35 && dx1 >= postInnerX;
+  const onColR = isHoriz2 || sol.theta2Deg < 35 && dx2 >= postInnerX;
 
-  // If theta1/theta2 are very shallow, route rope endpoints along true angle
-  if (!isHoriz1 && (knotX - p1[0]) >= maxSpan - 0.02) {
-    p1[1] = knotY + (knotX - p1[0]) * Math.tan(th1);
-  }
-  if ((p2[0] - knotX) >= maxSpan - 0.02) {
-    p2[1] = knotY + (p2[0] - knotX) * Math.tan(th2);
-  }
+  const p1 = onColL
+    ? [-postInnerX, clamp(knotY + postInnerX * Math.tan(th1), -1.0, s.beamY), 0]
+    : [Math.max(-postInnerX, knotX - dx1), s.beamY, 0];
+  const p2 = onColR
+    ? [postInnerX, clamp(knotY + postInnerX * Math.tan(th2), -1.0, s.beamY), 0]
+    : [Math.min(postInnerX, knotX + dx2), s.beamY, 0];
 
   s.anchorL.position.set(p1[0], p1[1], 0);
   s.anchorR.position.set(p2[0], p2[1], 0);
+  s.collarL.visible = onColL;
+  s.collarR.visible = onColR;
+  if (onColL) s.collarL.position.set(-postInnerX - 0.04, p1[1], 0);
+  if (onColR) s.collarR.position.set(postInnerX + 0.04, p2[1], 0);
   s.rope1.material = (sol.snappedRope === 'rope1' || sol.snappedRope === 'both') ? s.warnMat : s.ropeMat;
   s.rope2.material = (sol.snappedRope === 'rope2' || sol.snappedRope === 'both') ? s.warnMat : s.ropeMat;
 
@@ -165,11 +174,13 @@ export function renderConcurrentLab3D(ctx, rect, evalData, state, cam, isDark = 
     placeRodBetween(s.rope2, p2, [knotX, curKnotY, 0]);
   }
 
+  const sMass = clamp(0.85 + sol.massKg * 0.04, 0.85, 1.55);
   const hangLen = 0.62;
-  const massTopY = Math.max(-1.05, curKnotY - hangLen);
+  const massTopY = Math.max(-1.45 + 0.215 * sMass + 0.02, curKnotY - hangLen);
   placeRodBetween(s.hangRope, [knotX, curKnotY, 0], [knotX, massTopY, 0]);
-  s.massGroup.position.set(knotX, massTopY - 0.28, 0);
-  s.massStack.scale.setScalar(clamp(0.85 + sol.massKg * 0.04, 0.85, 1.55));
+  s.massStack.scale.setScalar(sMass);
+  // Top knob of createBrassMassStack sits at local y = 0.215
+  s.massGroup.position.set(knotX, massTopY - 0.215 * sMass, 0);
 
   positionOrbitCamera(s.camera, [0, 0.45, 0], cam, 7.6, rect, 1.72);
   const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
@@ -220,15 +231,20 @@ function getTorqueBoomScene(renderer) {
 
   // Group 2A: Hinged Boom + Tie Wire
   const boomGroup = new THREE.Group();
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 3.6, 1.6), m.wallMat);
-  wall.position.set(-2.32, 0.45, 0);
+  const clevisHeight = 0.42;
+  const wallFaceX = -2.0 - clevisHeight;
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 1.6), m.wallMat);
+  wall.scale.set(1, 3.6, 1);
+  wall.position.set(wallFaceX - 0.225, -1.35 + 1.8, 0);
   wall.castShadow = true;
   wall.receiveShadow = true;
   boomGroup.add(wall);
 
-  const clevis = createPinnedClevisHinge3D(renderer, { height: 0.72, baseWidth: 0.52, depth: 0.42, beamDepth: 0.34 });
+  const clevis = createPinnedClevisHinge3D(renderer, { height: clevisHeight, baseWidth: 0.52, depth: 0.42, beamDepth: 0.34 });
   clevis.group.rotation.z = -Math.PI * 0.5;
-  clevis.group.position.set(-2.12, -0.35, 0);
+  // Local pin axis is (0, clevisHeight, 0); rotated -90 deg about Z maps it to (+clevisHeight, 0, 0)
+  // so placing base at x = xHinge - clevisHeight puts the pin strictly at x = xHinge (-2.0).
+  clevis.group.position.set(wallFaceX, -0.35, 0);
   boomGroup.add(clevis.group);
 
   const boomBeam = createGraduatedBeam3D(renderer, { length: 4.0, height: 0.14, depth: 0.34, maxMeters: 4.0, alumMat: m.alumMat });
@@ -236,10 +252,11 @@ function getTorqueBoomScene(renderer) {
   boomGroup.add(boomBeam.group);
 
   const tieWire = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 1, 10), m.wireMat);
+  const wallAnchorBracket = new THREE.Mesh(new THREE.BoxGeometry(clevisHeight + 0.08, 0.12, 0.28), m.darkSteel);
   const boomRope = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 1, 10), m.alumMat);
   const boomLoad = createBrassMassStack(m.brassMat);
   boomLoad.scale.setScalar(1.3);
-  boomGroup.add(tieWire, boomRope, boomLoad);
+  boomGroup.add(tieWire, wallAnchorBracket, boomRope, boomLoad);
   scene.add(boomGroup);
 
   // Group 2B: Overhang Beam on 2 Knife-Edge Fulcrums
@@ -261,7 +278,7 @@ function getTorqueBoomScene(renderer) {
 
   scenes.torqueBoom = {
     scene, camera, bench,
-    boomGroup, boomBeam, tieWire, boomRope, boomLoad,
+    boomGroup, wall, wallFaceX, wallAnchorBracket, boomBeam, tieWire, boomRope, boomLoad,
     overhangGroup, fulcA, fulcB, overhangPivot, overhangBeam, overhangLoad
   };
   return scenes.torqueBoom;
@@ -293,15 +310,29 @@ export function renderTorqueBoomLab3D(ctx, rect, evalData, state, cam, isDark = 
 
     const xEnd = xHinge + Lvis;
     const phi = sol.wireAngleDeg * DEG2RAD;
-    const wallAnchorY = clamp(yBeam + Lvis * Math.tan(phi), yBeam + 0.65, 2.35);
-    placeRodBetween(s.tieWire, [xEnd, yBeam + 0.06, 0], [xHinge - 0.12, wallAnchorY, 0]);
+    // Exact wire angle up to 75 deg with 0 deg divergence from FBD vector T
+    const wallAnchorY = (yBeam + 0.06) + Lvis * Math.tan(phi);
+    const reqWallH = Math.max(3.6, (wallAnchorY + 0.55) - (-1.35));
+    s.wall.scale.set(1, reqWallH, 1);
+    s.wall.position.set(s.wallFaceX - 0.225, -1.35 + reqWallH * 0.5, 0);
+    s.wallAnchorBracket.position.set(s.wallFaceX + (xHinge - s.wallFaceX) * 0.5, wallAnchorY, 0);
+    placeRodBetween(s.tieWire, [xEnd, yBeam + 0.06, 0], [xHinge, wallAnchorY, 0]);
 
+    const hasLoad = sol.loadMassKg > 0.05;
     const xLoad = xHinge + sol.loadX * scaleL;
-    placeRodBetween(s.boomRope, [xLoad, yBeam - 0.07, 0], [xLoad, yBeam - 0.58, 0]);
-    s.boomLoad.position.set(xLoad, yBeam - 0.78, 0);
-    s.boomLoad.scale.setScalar(clamp(0.85 + sol.loadMassKg * 0.03, 0.75, 1.5));
+    s.boomRope.visible = hasLoad;
+    s.boomLoad.visible = hasLoad;
+    if (hasLoad) {
+      const sLoad = clamp(0.85 + sol.loadMassKg * 0.03, 0.75, 1.5);
+      const ropeBotY = yBeam - 0.58;
+      placeRodBetween(s.boomRope, [xLoad, yBeam - 0.07, 0], [xLoad, ropeBotY, 0]);
+      s.boomLoad.scale.setScalar(sLoad);
+      s.boomLoad.position.set(xLoad, ropeBotY - 0.215 * sLoad, 0);
+    }
 
-    positionOrbitCamera(s.camera, [-0.15, 0.22, 0], cam, 7.8, rect, 1.72);
+    const camDist = sol.wireAngleDeg > 45 ? 7.8 + Math.min(8.5, (wallAnchorY - 2.4) * 0.9) : 7.8;
+    const camTargetY = sol.wireAngleDeg > 45 ? clamp(0.22 + (wallAnchorY - 2.4) * 0.30, 0.22, 3.2) : 0.22;
+    positionOrbitCamera(s.camera, [-0.15, camTargetY, 0], cam, camDist, rect, 1.72);
     const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
     if (comp && comp.rendered === false) return { rendered: false, vectors: [], fbdLabels: [], anchors: {} };
 
@@ -317,8 +348,10 @@ export function renderTorqueBoomLab3D(ctx, rect, evalData, state, cam, isDark = 
         const ryVec = projectVec3D(s.camera, rect, [xHinge, yBeam, 0.24], [0, sol.Ry >= 0 ? 1 : -1, 0], clamp(Math.abs(sol.Ry) * fScale, 0.26, 1.0), { kind: 'n', dashed: true, lineWidth: 1.7 });
         if (ryVec) { vectors.push(ryVec); fbdLabels.push({ text: 'Ry', sx: ryVec.sx1 + 10, sy: ryVec.sy1, kind: 'n' }); }
       }
-      const wVec = projectVec3D(s.camera, rect, [xLoad, yBeam - 0.80, 0.26], [0, -1, 0], clamp(sol.wLoad * fScale, 0.35, 1.05), { kind: 'mg', originDot: true, lineWidth: 2.0 });
-      if (wVec) { vectors.push(wVec); fbdLabels.push({ text: 'Mg', sx: wVec.sx1 + 12, sy: wVec.sy1, kind: 'mg' }); }
+      if (sol.wLoad > 0.5) {
+        const wVec = projectVec3D(s.camera, rect, [xLoad, yBeam - 0.80, 0.26], [0, -1, 0], clamp(sol.wLoad * fScale, 0.35, 1.05), { kind: 'mg', originDot: true, lineWidth: 2.0 });
+        if (wVec) { vectors.push(wVec); fbdLabels.push({ text: 'Mg', sx: wVec.sx1 + 12, sy: wVec.sy1, kind: 'mg' }); }
+      }
       const midX = xHinge + Lvis * 0.5;
       const wbVec = projectVec3D(s.camera, rect, [midX, yBeam, 0.24], [0, -1, 0], 0.62, { kind: 'mg', originDot: true, lineWidth: 1.9 });
       if (wbVec) { vectors.push(wbVec); fbdLabels.push({ text: 'mคานg', sx: wbVec.sx1 + 10, sy: wbVec.sy1, kind: 'mg' }); }
@@ -335,13 +368,19 @@ export function renderTorqueBoomLab3D(ctx, rect, evalData, state, cam, isDark = 
   s.fulcA.group.position.set(xA, -1.35, 0);
   s.fulcB.group.position.set(xB, -1.35, 0);
 
-  s.overhangPivot.position.set(xB, yApex + 0.07, 0);
-  s.overhangPivot.rotation.set(0, 0, -evalData.tiltDeg * DEG2RAD);
+  // Pivot around the bottom contact face (yApex) so the beam never clips fulcrum B when tipping
+  const tiltRad = -evalData.tiltDeg * DEG2RAD;
+  s.overhangPivot.position.set(xB, yApex, 0);
+  s.overhangPivot.rotation.set(0, 0, tiltRad);
   s.overhangBeam.group.scale.set(Lvis / 4.0, 1, 1);
-  s.overhangBeam.group.position.set((xA + Lvis * 0.5) - xB, 0, 0);
+  s.overhangBeam.group.position.set((xA + Lvis * 0.5) - xB, 0.07, 0);
   const relLoadX = (xA + sol.loadX * scaleL) - xB;
-  s.overhangLoad.position.set(relLoadX, 0.07, 0);
-  s.overhangLoad.scale.setScalar(clamp(0.8 + sol.loadMassKg * 0.03, 0.75, 1.45));
+  const hasLoad2B = sol.loadMassKg > 0.05;
+  s.overhangLoad.visible = hasLoad2B;
+  if (hasLoad2B) {
+    s.overhangLoad.position.set(relLoadX, 0.14, 0);
+    s.overhangLoad.scale.setScalar(clamp(0.8 + sol.loadMassKg * 0.03, 0.75, 1.45));
+  }
 
   positionOrbitCamera(s.camera, [0, -0.35, 0], cam, 7.6, rect, 1.72);
   const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
@@ -349,18 +388,23 @@ export function renderTorqueBoomLab3D(ctx, rect, evalData, state, cam, isDark = 
 
   if (showFbdVecs) {
     const fScale = 1.2 / Math.max(sol.NB, sol.wBeam + sol.wLoad, 1);
+    const rotPivot2B = (lx, ly, lz = 0.25) => [
+      xB + lx * Math.cos(tiltRad) - ly * Math.sin(tiltRad),
+      yApex + lx * Math.sin(tiltRad) + ly * Math.cos(tiltRad),
+      lz
+    ];
     if (sol.NA > 0.5) {
       const naV = projectVec3D(s.camera, rect, [xA, yApex, 0.25], [0, 1, 0], clamp(sol.NA * fScale, 0.35, 1.15), { kind: 'n', originDot: true, lineWidth: 2.2 });
       if (naV) { vectors.push(naV); fbdLabels.push({ text: `NA = ${sol.NA.toFixed(0)} N`, sx: naV.sx1, sy: naV.sy1 - 12, kind: 'n' }); }
     }
     const nbV = projectVec3D(s.camera, rect, [xB, yApex, 0.25], [0, 1, 0], clamp(sol.NB * fScale, 0.4, 1.35), { kind: 'n', originDot: true, lineWidth: 2.2 });
     if (nbV) { vectors.push(nbV); fbdLabels.push({ text: `NB = ${sol.NB.toFixed(0)} N`, sx: nbV.sx1, sy: nbV.sy1 - 12, kind: 'n' }); }
-    const midX = xA + Lvis * 0.5;
-    const wbV = projectVec3D(s.camera, rect, [midX, yApex + 0.07, 0.25], [0, -1, 0], clamp(sol.wBeam * fScale, 0.32, 0.85), { kind: 'mg', originDot: true, lineWidth: 1.9 });
+    const wbOrg = rotPivot2B((xA + Lvis * 0.5) - xB, 0.07, 0.25);
+    const wbV = projectVec3D(s.camera, rect, wbOrg, [0, -1, 0], clamp(sol.wBeam * fScale, 0.32, 0.85), { kind: 'mg', originDot: true, lineWidth: 1.9 });
     if (wbV) { vectors.push(wbV); fbdLabels.push({ text: 'mคานg', sx: wbV.sx1 + 10, sy: wbV.sy1, kind: 'mg' }); }
     if (sol.wLoad > 0.5) {
-      const wlX = xA + sol.loadX * scaleL;
-      const wlV = projectVec3D(s.camera, rect, [wlX, yApex + 0.24, 0.25], [0, -1, 0], clamp(sol.wLoad * fScale, 0.32, 0.95), { kind: 'mg', originDot: true, lineWidth: 2.0 });
+      const wlOrg = rotPivot2B(relLoadX, 0.14 + 0.16, 0.25);
+      const wlV = projectVec3D(s.camera, rect, wlOrg, [0, -1, 0], clamp(sol.wLoad * fScale, 0.32, 0.95), { kind: 'mg', originDot: true, lineWidth: 2.0 });
       if (wlV) { vectors.push(wlV); fbdLabels.push({ text: 'Mg', sx: wlV.sx1 + 10, sy: wlV.sy1, kind: 'mg' }); }
     }
   }
@@ -439,7 +483,7 @@ export function renderLadderLab3D(ctx, rect, evalData, state, cam, isDark = true
   const cx = footX - L * sol.climberFrac * Math.cos(th);
   const cy = s.floorY + L * sol.climberFrac * Math.sin(th);
   s.climberGroup.visible = sol.climberMassKg > 0.5;
-  s.climberGroup.position.set(cx + 0.16, cy, 0);
+  s.climberGroup.position.set(cx, cy, 0);
 
   positionOrbitCamera(s.camera, [-0.1, 0.25, 0], cam, 7.6, rect, 1.72);
   const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
@@ -466,7 +510,7 @@ export function renderLadderLab3D(ctx, rect, evalData, state, cam, isDark = true
     const mLV = projectVec3D(s.camera, rect, [midX, midY, 0.34], [0, -1, 0], 0.62, { kind: 'mg', originDot: true, lineWidth: 1.9 });
     if (mLV) { vectors.push(mLV); fbdLabels.push({ text: 'mLg', sx: mLV.sx1 - 10, sy: mLV.sy1, kind: 'mg' }); }
     if (sol.climberMassKg > 0.5) {
-      const mPV = projectVec3D(s.camera, rect, [cx + 0.16, cy + 0.26, 0.34], [0, -1, 0], 0.82, { kind: 'mg', originDot: true, lineWidth: 2.1 });
+      const mPV = projectVec3D(s.camera, rect, [cx, cy + 0.26, 0.34], [0, -1, 0], 0.82, { kind: 'mg', originDot: true, lineWidth: 2.1 });
       if (mPV) { vectors.push(mPV); fbdLabels.push({ text: 'mpg', sx: mPV.sx1 + 12, sy: mPV.sy1, kind: 'mg' }); }
     }
   }
@@ -502,12 +546,27 @@ function getSlideToppleScene(renderer) {
   pushGroup.add(pushPivot);
   scene.add(pushGroup);
 
-  // Group 4B: Hinged tilt ramp + block
+  // Group 4B: Hinged tilt ramp + steel base bracket + adjustable support prop + block
+  const deckThick = 0.12;
   const tiltGroup = new THREE.Group();
+  const hingeBracket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.15, 0.80), m.darkSteel);
+  hingeBracket.position.set(-2.2, -1.075, 0);
+  hingeBracket.castShadow = true;
+  hingeBracket.receiveShadow = true;
+  const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.72, 16), m.brassMat);
+  hingePin.rotation.x = Math.PI / 2;
+  hingePin.position.set(-2.2, -1.02, 0);
+  hingePin.castShadow = true;
+  const supportProp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 14), m.alumMat);
+  supportProp.castShadow = true;
+  const propFoot = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.52), m.darkSteel);
+  propFoot.receiveShadow = true;
+  tiltGroup.add(hingeBracket, hingePin, supportProp, propFoot);
+
   const rampPivot = new THREE.Group();
   rampPivot.position.set(-2.2, -1.02, 0);
-  const rampDeck = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 1.6), m.rampMat);
-  rampDeck.position.set(2.6, -0.08, 0);
+  const rampDeck = new THREE.Mesh(new THREE.BoxGeometry(5.2, deckThick, 1.6), m.rampMat);
+  rampDeck.position.set(2.6, -deckThick * 0.5, 0);
   rampDeck.receiveShadow = true;
   const tiltBlockPivot = new THREE.Group();
   const tiltBlock = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 0.9), m.woodMat);
@@ -523,7 +582,8 @@ function getSlideToppleScene(renderer) {
   scenes.slideTopple = {
     scene, camera, bench,
     pushGroup, pushPivot, pushBlock, pushCg,
-    tiltGroup, rampPivot, tiltBlockPivot, tiltBlock, tiltCg
+    tiltGroup, rampPivot, tiltBlockPivot, tiltBlock, tiltCg,
+    supportProp, propFoot, deckThick
   };
   return scenes.slideTopple;
 }
@@ -551,8 +611,9 @@ export function renderSlideToppleLab3D(ctx, rect, evalData, state, cam, isDark =
     const baseCx = -0.55 + (sol.regime === 'sliding' ? evalData.slideDistM : 0);
     // Pivot around front bottom right corner (x = baseCx + b/2) when toppling
     const pivX = baseCx + b * 0.5;
+    const tipRad = -evalData.tipDeg * DEG2RAD;
     s.pushPivot.position.set(pivX, floorY, 0);
-    s.pushPivot.rotation.set(0, 0, -evalData.tipDeg * DEG2RAD);
+    s.pushPivot.rotation.set(0, 0, tipRad);
     s.pushBlock.scale.set(b, h, 1);
     s.pushBlock.position.set(-b * 0.5, h * 0.5, 0);
     s.pushCg.position.set(-b * 0.5, h * 0.5, 0.46);
@@ -561,15 +622,27 @@ export function renderSlideToppleLab3D(ctx, rect, evalData, state, cam, isDark =
     const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
     if (comp && comp.rendered === false) return { rendered: false, vectors: [], fbdLabels: [], anchors: {} };
 
+    const toWorld4A = (lx, ly, lz = 0.5) => {
+      const c = Math.cos(tipRad);
+      const sn = Math.sin(tipRad);
+      return [pivX + lx * c - ly * sn, floorY + lx * sn + ly * c, lz];
+    };
+
     const fScale = 1.25 / Math.max(sol.mg, sol.pushForceN, 1);
     if (layers.showForceVec !== false && sol.pushForceN > 0.2) {
-      const pV = projectVec3D(s.camera, rect, [baseCx - b * 0.5 - 0.55, floorY + sol.pushHeightM, 0.45], [1, 0, 0], clamp(sol.pushForceN * fScale, 0.35, 1.25), { kind: 'f', originDot: true, lineWidth: 2.3 });
+      const pLen = clamp(sol.pushForceN * fScale, 0.35, 1.25);
+      // Arrowhead tip touches block's left face (-b, pushHeightM) rotated with tipDeg
+      const pushTip = toWorld4A(-b, sol.pushHeightM, 0.45);
+      const pV = projectVec3D(s.camera, rect, [pushTip[0] - pLen, pushTip[1], pushTip[2]], [1, 0, 0], pLen, { kind: 'f', originDot: true, lineWidth: 2.3 });
       if (pV) { vectors.push(pV); fbdLabels.push({ text: `P = ${sol.pushForceN.toFixed(0)} N`, sx: pV.sx0 - 10, sy: pV.sy0 - 12, kind: 'f' }); }
     }
     if (showFbdVecs) {
-      const mgV = projectVec3D(s.camera, rect, [baseCx, floorY + h * 0.5, 0.5], [0, -1, 0], clamp(sol.mg * fScale, 0.5, 1.15), { kind: 'mg', originDot: true, lineWidth: 2.1 });
-      const nV = projectVec3D(s.camera, rect, [baseCx + sol.xN, floorY, 0.5], [0, 1, 0], clamp(sol.N * fScale, 0.5, 1.15), { kind: 'n', originDot: true, lineWidth: 2.1 });
-      const fsV = projectVec3D(s.camera, rect, [baseCx, floorY + 0.02, 0.5], [-1, 0, 0], clamp(sol.fs * fScale, 0.28, 1.0), { kind: 'f', originDot: true, lineWidth: 2.0 });
+      const cgW = toWorld4A(-b * 0.5, h * 0.5, 0.5);
+      const nOrg = toWorld4A(-b * 0.5 + sol.xN, 0, 0.5);
+      const fsOrg = toWorld4A(sol.regime === 'toppling' ? 0 : -b * 0.5, 0.02, 0.5);
+      const mgV = projectVec3D(s.camera, rect, cgW, [0, -1, 0], clamp(sol.mg * fScale, 0.5, 1.15), { kind: 'mg', originDot: true, lineWidth: 2.1 });
+      const nV = projectVec3D(s.camera, rect, nOrg, [0, 1, 0], clamp(sol.N * fScale, 0.5, 1.15), { kind: 'n', originDot: true, lineWidth: 2.1 });
+      const fsV = projectVec3D(s.camera, rect, fsOrg, [-1, 0, 0], clamp(sol.fs * fScale, 0.28, 1.0), { kind: 'f', originDot: true, lineWidth: 2.0 });
       if (mgV) { vectors.push(mgV); fbdLabels.push({ text: 'mg', sx: mgV.sx1 + 10, sy: mgV.sy1, kind: 'mg' }); }
       if (nV) { vectors.push(nV); fbdLabels.push({ text: 'N', sx: nV.sx1 + 10, sy: nV.sy1 - 8, kind: 'n' }); }
       if (fsV && sol.fs > 0.2) { vectors.push(fsV); fbdLabels.push({ text: 'fs', sx: fsV.sx1 - 10, sy: fsV.sy1 + 12, kind: 'f' }); }
@@ -581,14 +654,30 @@ export function renderSlideToppleLab3D(ctx, rect, evalData, state, cam, isDark =
   const alpha = sol.tiltAngleDeg * DEG2RAD;
   s.rampPivot.rotation.set(0, 0, alpha);
   const bxLocal = 2.8 - (sol.regime === 'sliding' ? evalData.slideDistM : 0);
+  const tipRad = evalData.tipDeg * DEG2RAD;
   // Pivot around lower front corner (bxLocal - b/2) when toppling down-slope
   s.tiltBlockPivot.position.set(bxLocal - b * 0.5, 0, 0);
-  s.tiltBlockPivot.rotation.set(0, 0, evalData.tipDeg * DEG2RAD);
+  s.tiltBlockPivot.rotation.set(0, 0, tipRad);
   s.tiltBlock.scale.set(b, h, 1);
   s.tiltBlock.position.set(b * 0.5, h * 0.5, 0);
   s.tiltCg.position.set(b * 0.5, h * 0.5, 0.46);
 
-  positionOrbitCamera(s.camera, [0.1, 0.35, 0], cam, 7.2, rect, 1.72);
+  // Adjustable vertical support prop seated cleanly between bench (-1.15) and underside (-deckThick/cos(alpha))
+  const benchY = -1.15;
+  const propLocalX = 3.4;
+  const propWx = -2.2 + propLocalX * Math.cos(alpha);
+  const propTopY = -1.02 + (propWx + 2.2) * Math.tan(alpha) - s.deckThick / Math.max(0.25, Math.cos(alpha));
+  const showProp = propTopY > benchY + 0.04;
+  s.supportProp.visible = showProp;
+  s.propFoot.visible = showProp;
+  if (showProp) {
+    placeRodBetween(s.supportProp, [propWx, benchY + 0.02, 0], [propWx, propTopY, 0]);
+    s.propFoot.position.set(propWx, benchY + 0.02, 0);
+  }
+
+  const camDist = sol.tiltAngleDeg > 40 ? 7.2 + (sol.tiltAngleDeg - 40) * 0.11 : 7.2;
+  const camTargetY = sol.tiltAngleDeg > 40 ? 0.35 + (sol.tiltAngleDeg - 40) * 0.032 : 0.35;
+  positionOrbitCamera(s.camera, [0.1, camTargetY, 0], cam, camDist, rect, 1.72);
   const comp = compositeRetinaWebGL(ctx, renderer, s.scene, s.camera, rect);
   if (comp && comp.rendered === false) return { rendered: false, vectors: [], fbdLabels: [], anchors: {} };
 
@@ -597,12 +686,21 @@ export function renderSlideToppleLab3D(ctx, rect, evalData, state, cam, isDark =
     -1.02 + lx * Math.sin(alpha) + ly * Math.cos(alpha),
     lz
   ];
+  const tipCornerX = bxLocal - b * 0.5;
+  const blockToRamp = (lx, ly) => [
+    tipCornerX + lx * Math.cos(tipRad) - ly * Math.sin(tipRad),
+    lx * Math.sin(tipRad) + ly * Math.cos(tipRad)
+  ];
   if (showFbdVecs) {
-    const cgW = localToWorld(bxLocal, h * 0.5, 0.52);
-    const nOrg = localToWorld(bxLocal - sol.xN, 0, 0.52);
+    const [cgRx, cgRy] = blockToRamp(b * 0.5, h * 0.5);
+    const [nRx, nRy] = blockToRamp(b * 0.5 - sol.xN, 0);
+    const [fsRx, fsRy] = blockToRamp(sol.regime === 'toppling' ? 0 : b * 0.5, 0.02);
+    const cgW = localToWorld(cgRx, cgRy, 0.52);
+    const nOrg = localToWorld(nRx, nRy, 0.52);
+    const fsOrg = localToWorld(fsRx, fsRy, 0.52);
     const mgV = projectVec3D(s.camera, rect, cgW, [0, -1, 0], 1.15, { kind: 'mg', originDot: true, lineWidth: 2.2 });
     const nV = projectVec3D(s.camera, rect, nOrg, [-Math.sin(alpha), Math.cos(alpha), 0], 0.95, { kind: 'n', originDot: true, lineWidth: 2.2 });
-    const fsV = projectVec3D(s.camera, rect, localToWorld(bxLocal, 0.02, 0.52), [Math.cos(alpha), Math.sin(alpha), 0], clamp(0.65 * (sol.fs / Math.max(1, sol.mg)) + 0.25, 0.3, 0.95), { kind: 'f', originDot: true, lineWidth: 2.0 });
+    const fsV = projectVec3D(s.camera, rect, fsOrg, [Math.cos(alpha), Math.sin(alpha), 0], clamp(0.65 * (sol.fs / Math.max(1, sol.mg)) + 0.25, 0.3, 0.95), { kind: 'f', originDot: true, lineWidth: 2.0 });
     if (mgV) { vectors.push(mgV); fbdLabels.push({ text: 'mg', sx: mgV.sx1 + 12, sy: mgV.sy1, kind: 'mg' }); }
     if (nV) { vectors.push(nV); fbdLabels.push({ text: 'N', sx: nV.sx1 - 10, sy: nV.sy1 - 10, kind: 'n' }); }
     if (fsV && sol.fs > 0.2) { vectors.push(fsV); fbdLabels.push({ text: 'fs', sx: fsV.sx1 + 10, sy: fsV.sy1 - 8, kind: 'f' }); }
