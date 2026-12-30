@@ -5,13 +5,13 @@
  * Clean White 2x PNG Export, Quiz Embed Bridge & Offline PWA.
  */
 
-import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=10';
-import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=10';
-import { solveLadderEquilibrium } from './core/physics-ladder.js?v=10';
-import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=10';
-import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=10';
-import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=10';
-import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=10';
+import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=11';
+import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=11';
+import { solveLadderEquilibrium } from './core/physics-ladder.js?v=11';
+import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=11';
+import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=11';
+import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=11';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=11';
 import { drawStaticBackdrop, getDefaultPhysicsLayers } from '../share/realworld/physics-lab-core.js?v=10';
 import { G_DEFAULT } from '../share/realworld/physics-solvers.js?v=10';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
@@ -26,14 +26,14 @@ import {
   recordSimInteract,
   bindSimInteractListeners
 } from '../share/sim-gamification.js?v=10';
-import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=10';
-import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=10';
-import { renderMode3Ladder } from './render/mode3-ladder.js?v=10';
-import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=10';
-import { renderModeDiagram2D } from './render/diagram-2d.js?v=10';
-import { renderMiniChart } from './render/mini-chart.js?v=10';
-import { renderLiveCharts } from './render/charts.js?v=10';
-import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=10';
+import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=11';
+import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=11';
+import { renderMode3Ladder } from './render/mode3-ladder.js?v=11';
+import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=11';
+import { renderModeDiagram2D } from './render/diagram-2d.js?v=11';
+import { renderMiniChart } from './render/mini-chart.js?v=11';
+import { renderLiveCharts } from './render/charts.js?v=11';
+import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=11';
 import { drawCleanLabel, getCleanLabelColors } from '../share/canvas-labels.js?v=10';
 
 const TIP_KEY = 'me_tip_dismissed_v1';
