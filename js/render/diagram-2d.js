@@ -4,7 +4,7 @@
  * Supports printWhite: true (solid #ffffff, zero halo strokeText, crisp exam sheet PNG).
  */
 
-import { flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=12';
+import { flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=13';
 import {
   getTikzPalette,
   drawTikzHatchedSurface,
@@ -14,13 +14,13 @@ import {
   drawTikzAngleArc,
   drawTikzFulcrum,
   drawTikzTorqueArc
-} from '../../share/realworld/tikz-diagram-core.js?v=12';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=14';
-import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=14';
-import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=14';
-import { evaluateLadderAt } from '../core/physics-ladder.js?v=14';
-import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=14';
-import { drawLamiRatioStrip } from './mode1-concurrent.js?v=14';
+} from '../../share/realworld/tikz-diagram-core.js?v=13';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=15';
+import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=15';
+import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=15';
+import { evaluateLadderAt } from '../core/physics-ladder.js?v=15';
+import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=15';
+import { drawLamiRatioStrip } from './mode1-concurrent.js?v=15';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const DEG2RAD = Math.PI / 180;

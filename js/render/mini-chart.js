@@ -4,12 +4,12 @@
  * Pure Canvas 2D — ZERO roundRect() calls.
  */
 
-import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=14';
-import { solveHingedBoom, solveOverhangBeam, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=14';
-import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=14';
-import { solvePushBlock, solveTiltBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=14';
-import { tokenizeCanvasMath, drawMeMathTokens } from '../core/math-render.js?v=14';
-import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=12';
+import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=15';
+import { solveHingedBoom, solveOverhangBeam, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=15';
+import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=15';
+import { solvePushBlock, solveTiltBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=15';
+import { tokenizeCanvasMath, drawMeMathTokens } from '../core/math-render.js?v=15';
+import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=13';
 
 export function computeBarSnapshot(state = {}) {
   const mode = state.activeMode || 'mode1';

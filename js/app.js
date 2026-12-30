@@ -5,18 +5,18 @@
  * Clean White 2x PNG Export, Quiz Embed Bridge & Offline PWA.
  */
 
-import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=14';
-import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=14';
-import { solveLadderEquilibrium } from './core/physics-ladder.js?v=14';
-import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=14';
-import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=14';
-import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=14';
-import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=14';
-import { drawStaticBackdrop, getDefaultPhysicsLayers } from '../share/realworld/physics-lab-core.js?v=12';
-import { G_DEFAULT } from '../share/realworld/physics-solvers.js?v=12';
-import { parseSimBridgeParams } from '../share/sim-bridge.js?v=12';
-import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=12';
-import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=12';
+import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=15';
+import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=15';
+import { solveLadderEquilibrium } from './core/physics-ladder.js?v=15';
+import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=15';
+import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=15';
+import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=15';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=15';
+import { drawStaticBackdrop, getDefaultPhysicsLayers } from '../share/realworld/physics-lab-core.js?v=13';
+import { G_DEFAULT } from '../share/realworld/physics-solvers.js?v=13';
+import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
+import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
+import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=13';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -25,16 +25,16 @@ import {
   isMissionAssisted,
   recordSimInteract,
   bindSimInteractListeners
-} from '../share/sim-gamification.js?v=12';
-import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=14';
-import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=14';
-import { renderMode3Ladder } from './render/mode3-ladder.js?v=14';
-import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=14';
-import { renderModeDiagram2D } from './render/diagram-2d.js?v=14';
-import { renderMiniChart } from './render/mini-chart.js?v=14';
-import { renderLiveCharts } from './render/charts.js?v=14';
-import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=14';
-import { resetCanvasOverlayRects, drawCleanLabel, getCleanLabelColors } from '../share/canvas-labels.js?v=12';
+} from '../share/sim-gamification.js?v=13';
+import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=15';
+import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=15';
+import { renderMode3Ladder } from './render/mode3-ladder.js?v=15';
+import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=15';
+import { renderModeDiagram2D } from './render/diagram-2d.js?v=15';
+import { renderMiniChart } from './render/mini-chart.js?v=15';
+import { renderLiveCharts } from './render/charts.js?v=15';
+import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=15';
+import { resetCanvasOverlayRects, drawCleanLabel, getCleanLabelColors } from '../share/canvas-labels.js?v=13';
 
 const TIP_KEY = 'me_tip_dismissed_v1';
 const MISSIONS_DONE_KEY = 'me_missions_done_v1';

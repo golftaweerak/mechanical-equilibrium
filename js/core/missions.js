@@ -3,10 +3,10 @@
  * Zero institutional abbreviations, zero emojis. Initial DEFAULT_STATE yields 0/8.
  */
 
-import { solveConcurrentForces } from './physics-concurrent.js?v=14';
-import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=14';
-import { solveLadderEquilibrium } from './physics-ladder.js?v=14';
-import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=14';
+import { solveConcurrentForces } from './physics-concurrent.js?v=15';
+import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=15';
+import { solveLadderEquilibrium } from './physics-ladder.js?v=15';
+import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=15';
 
 export const GLOSSARY_TERMS = {
   LamiTheorem: {

@@ -1,6 +1,6 @@
 /**
  * Mechanical Equilibrium 3D Lab Apparatus Engine
- * Consumes shared offline engine: ../../share/realworld/physics-lab-core.js?v=12
+ * Consumes shared offline engine: ../../share/realworld/physics-lab-core.js?v=13
  *   - True 1:1 Retina DPR WebGL2 compositing
  *   - ACESFilmicToneMapping + PCFSoftShadowMap on Matte Slate Bench
  *   - Projected TikZ Stealth vectors via projectVec3D (zero chunky 3D cones)
@@ -12,7 +12,7 @@
  */
 
 import * as THREE from '../../share/vendor/three.module.min.js';
-import { clamp, DEG2RAD } from '../../share/realworld/diorama-core.js?v=12';
+import { clamp, DEG2RAD } from '../../share/realworld/diorama-core.js?v=13';
 import {
   getPhysicsRenderer,
   getPhysicsStudioEnvMap,
@@ -31,7 +31,7 @@ import {
   disposeThreeScene,
   registerPhysicsSceneDisposer,
   disposePhysicsLabCore
-} from '../../share/realworld/physics-lab-core.js?v=12';
+} from '../../share/realworld/physics-lab-core.js?v=13';
 
 const scenes = {
   concurrent: null,

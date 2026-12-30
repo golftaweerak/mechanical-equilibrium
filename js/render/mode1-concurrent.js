@@ -3,11 +3,11 @@
  * ZERO roundRect() calls — frameless drawCleanLabel + flushCleanLabels.
  */
 
-import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=12';
-import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=12';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=14';
-import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=14';
-import { renderConcurrentLab3D } from './pbr-lab-engine.js?v=14';
+import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=13';
+import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=13';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=15';
+import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=15';
+import { renderConcurrentLab3D } from './pbr-lab-engine.js?v=15';
 
 export function drawLamiRatioStrip(ctx, rect, sol, { isDark = true, pal = getCleanLabelColors(isDark), compact = false } = {}) {
   ctx.save();
