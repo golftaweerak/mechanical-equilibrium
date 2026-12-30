@@ -335,7 +335,7 @@ test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=10 singleton & SW 
   assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v11'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v12'/);
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
   assert.match(app, /registerLabMissions/);
