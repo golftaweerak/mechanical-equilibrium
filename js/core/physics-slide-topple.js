@@ -3,7 +3,7 @@
  * Zero DOM / Canvas / Three.js dependencies.
  */
 
-import { DEG2RAD, RAD2DEG, G_DEFAULT, clampNum, normalizeGravity } from '../../share/realworld/physics-solvers.js?v=11';
+import { DEG2RAD, RAD2DEG, G_DEFAULT, clampNum, normalizeGravity } from '../../share/realworld/physics-solvers.js?v=12';
 
 export function solvePushBlock({
   widthM = 0.80,

@@ -1,7 +1,7 @@
 {
   "name": "สมดุลกล — Mechanical Equilibrium Lab",
   "short_name": "สมดุลกล",
-  "description": "ห้องปฏิบัติการจำลองสมดุลกล 3 มิติ แรงพบกันและทฤษฎีบทลามี โมเมนต์และคานยึดลวด บันไดพิงกำแพง และไถล vs ล้มคว่ำ พร้อม TikZ Diagram และ FBD",
+  "description": "ห้องปฏิบัติการจำลองสมดุลกล แรงพบกันและทฤษฎีบทลามี โมเมนต์และคานยึดลวด บันไดพิงกำแพง และไถล vs ล้มคว่ำ พร้อม TikZ Diagram และ FBD",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#060b19",
