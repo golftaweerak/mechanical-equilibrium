@@ -5,17 +5,17 @@
  * Clean White 2x PNG Export, Quiz Embed Bridge & Offline PWA.
  */
 
-import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=6';
-import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=6';
-import { solveLadderEquilibrium } from './core/physics-ladder.js?v=6';
-import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=6';
-import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=6';
-import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=6';
-import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=6';
+import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=7';
+import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=7';
+import { solveLadderEquilibrium } from './core/physics-ladder.js?v=7';
+import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=7';
+import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=7';
+import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=7';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=7';
 import { drawStaticBackdrop, getDefaultPhysicsLayers } from '../share/realworld/physics-lab-core.js?v=10';
 import { G_DEFAULT } from '../share/realworld/physics-solvers.js?v=10';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=10';
-import { attachSharedLabControls, initPhysicsGoldenUx } from '../share/physics-lab-shell.js?v=10';
+import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=10';
 import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=10';
 import {
   registerLabMissions,
@@ -26,14 +26,14 @@ import {
   recordSimInteract,
   bindSimInteractListeners
 } from '../share/sim-gamification.js?v=10';
-import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=6';
-import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=6';
-import { renderMode3Ladder } from './render/mode3-ladder.js?v=6';
-import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=6';
-import { renderModeDiagram2D } from './render/diagram-2d.js?v=6';
-import { renderMiniChart } from './render/mini-chart.js?v=6';
-import { renderLiveCharts } from './render/charts.js?v=6';
-import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=6';
+import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=7';
+import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=7';
+import { renderMode3Ladder } from './render/mode3-ladder.js?v=7';
+import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=7';
+import { renderModeDiagram2D } from './render/diagram-2d.js?v=7';
+import { renderMiniChart } from './render/mini-chart.js?v=7';
+import { renderLiveCharts } from './render/charts.js?v=7';
+import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=7';
 import { drawCleanLabel, getCleanLabelColors } from '../share/canvas-labels.js?v=10';
 
 const TIP_KEY = 'me_tip_dismissed_v1';
@@ -291,6 +291,7 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
     if (pFbd) pFbd.checked = Boolean(state.showFBD);
     if (exportPngBtn) exportPngBtn.hidden = state.viewMode === '3d';
     syncTouchPolicy();
+    syncCameraHintTip({ state });
   }
 
   function syncMiniChartUi() {
@@ -352,7 +353,12 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     const topEl = document.querySelector('.pl-stage-top');
-    const topH = topEl ? Math.round(topEl.getBoundingClientRect().height + 14) : 54;
+    let topH = topEl ? Math.round(topEl.getBoundingClientRect().height + 14) : 54;
+    const fbNotice = document.getElementById('plWebglFallbackNotice');
+    if (fbNotice && !fbNotice.hidden) {
+      const fbBot = fbNotice.getBoundingClientRect().bottom - (panelStage ? panelStage.getBoundingClientRect().top : 0);
+      topH = Math.max(topH, Math.ceil(fbBot) + 8);
+    }
     metrics.topSafe = Math.max(48, topH);
     if (window.innerWidth <= 1099 && window.innerHeight >= 541 && document.body.classList.contains('gg-sidebar-open')) {
       metrics.bottomSafe = 8;
@@ -360,7 +366,14 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
       const dockEl = document.getElementById('meControlDock');
       const dockTop = dockEl ? dockEl.getBoundingClientRect().top : window.innerHeight - 58;
       const stageBot = panelStage ? panelStage.getBoundingClientRect().bottom : window.innerHeight;
-      metrics.bottomSafe = Math.max(58, Math.round(stageBot - dockTop) + 8);
+      let bottomSafe = Math.max(58, Math.round(stageBot - dockTop) + 8);
+      if (missionHud && !missionHud.hidden) {
+        const mRect = missionHud.getBoundingClientRect();
+        if (mRect.height > 0) {
+          bottomSafe = Math.max(bottomSafe, Math.min(Math.round(h * 0.42), Math.ceil(stageBot - mRect.top) + 12));
+        }
+      }
+      metrics.bottomSafe = bottomSafe;
     }
     return metrics;
   }

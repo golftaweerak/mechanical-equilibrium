@@ -5,9 +5,9 @@
 
 import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=10';
 import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=10';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=6';
-import { evaluateLadderAt } from '../core/physics-ladder.js?v=6';
-import { renderLadderLab3D } from './pbr-lab-engine.js?v=6';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=7';
+import { evaluateLadderAt } from '../core/physics-ladder.js?v=7';
+import { renderLadderLab3D } from './pbr-lab-engine.js?v=7';
 
 export function renderMode3Ladder(ctx, rect, state, cam, { isDark = true, compact = false } = {}) {
   const pal = getCleanLabelColors(isDark);

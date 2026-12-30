@@ -3,10 +3,10 @@
  * Pure JS — Zero DOM imports, zero institutional abbreviations.
  */
 
-import { solveConcurrentForces } from './physics-concurrent.js?v=6';
-import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=6';
-import { solveLadderEquilibrium } from './physics-ladder.js?v=6';
-import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=6';
+import { solveConcurrentForces } from './physics-concurrent.js?v=7';
+import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=7';
+import { solveLadderEquilibrium } from './physics-ladder.js?v=7';
+import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=7';
 
 export const ME_BRIDGE_SCHEMA = {
   defaultSub: '1A',

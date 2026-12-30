@@ -3,10 +3,10 @@
  * Pure Canvas 2D — ZERO roundRect() calls, full numeric X/Y ticks & live marker dots.
  */
 
-import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=6';
-import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=6';
-import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=6';
-import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=6';
+import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=7';
+import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=7';
+import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=7';
+import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=7';
 import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=10';
 
 function drawGridFrame(ctx, w, h, pad, pal, xLabel, yLabel, xTicks = [], yTicks = []) {
@@ -96,8 +96,9 @@ export function renderLiveCharts(state = {}, isDark = true) {
     ctx.beginPath(); ctx.arc(pad.l + ((avgTh - 5) / 80) * pw, h - pad.b - (maxT / yMax) * ph, 4.8, 0, Math.PI * 2); ctx.fill();
     if (Math.abs(cur.theta1Deg - cur.theta2Deg) > 1) {
       ctx.fillStyle = pal.muted; ctx.font = '500 8.5px Sarabun, Kanit, sans-serif';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText('(จุด: θเฉลี่ย, max T)', pad.l + 4, pad.t + 2);
+      ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      const lblY = (yTmax - pad.t >= 26) ? pad.t + 4 : yTmax + 6;
+      ctx.fillText('(จุด: θเฉลี่ย, max T)', w - pad.r - 6, lblY);
     }
   }
 
