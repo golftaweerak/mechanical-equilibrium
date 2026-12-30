@@ -15,12 +15,12 @@ import {
   drawTikzFulcrum,
   drawTikzTorqueArc
 } from '../../share/realworld/tikz-diagram-core.js?v=10';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=8';
-import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=8';
-import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=8';
-import { evaluateLadderAt } from '../core/physics-ladder.js?v=8';
-import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=8';
-import { drawLamiRatioStrip } from './mode1-concurrent.js?v=8';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=9';
+import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=9';
+import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=9';
+import { evaluateLadderAt } from '../core/physics-ladder.js?v=9';
+import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=9';
+import { drawLamiRatioStrip } from './mode1-concurrent.js?v=9';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const DEG2RAD = Math.PI / 180;

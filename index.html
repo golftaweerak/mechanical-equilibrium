@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=10">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=10">
-  <link rel="stylesheet" href="styles/main.css?v=8">
+  <link rel="stylesheet" href="styles/main.css?v=9">
 </head>
 
 <body class="pl-stage-view">
@@ -201,7 +201,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam1">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam1" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- Mode 2A: Hinged Boom -->
@@ -232,7 +232,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam2">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- Mode 2B: Overhang Supports -->
@@ -263,7 +263,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam2B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam2B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- Mode 3: Ladder Static Equilibrium -->
@@ -303,7 +303,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam3">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam3" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- Mode 4A: Push Block -->
@@ -338,7 +338,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam4">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
 
           <!-- Mode 4B: Tilt Floor -->
@@ -369,7 +369,7 @@
                 </div>
               </div>
             </details>
-            <button type="button" class="pl-mini-btn" id="btnResetCam4B">รีเซ็ตมุมกล้อง 3 มิติ</button>
+            <button type="button" class="pl-mini-btn" id="btnResetCam4B" data-webgl-only>รีเซ็ตมุมกล้อง 3 มิติ</button>
           </div>
         </div>
 
@@ -582,7 +582,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=10';
-    import { initMechanicalEquilibriumApp } from './js/app.js?v=8';
+    import { initMechanicalEquilibriumApp } from './js/app.js?v=9';
     initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMode });
   </script>
   <div class="pl-term-popover" id="meTermPopover" role="dialog" aria-modal="false" hidden>

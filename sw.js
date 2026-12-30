@@ -1,7 +1,7 @@
 importScripts('./share/sw-core.js');
 
 const CACHE_PREFIX = 'mechanical-equilibrium-';
-const CACHE_NAME = 'mechanical-equilibrium-v8';
+const CACHE_NAME = 'mechanical-equilibrium-v9';
 
 self.GGieSwCore.initLabServiceWorker({
   cachePrefix: CACHE_PREFIX,
