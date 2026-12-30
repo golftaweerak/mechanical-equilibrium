@@ -3,10 +3,10 @@
  * Pure Canvas 2D — ZERO roundRect() calls, full numeric X/Y ticks & live marker dots.
  */
 
-import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=5';
-import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=5';
-import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=5';
-import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=5';
+import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=6';
+import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=6';
+import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=6';
+import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=6';
 import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=10';
 
 function drawGridFrame(ctx, w, h, pad, pal, xLabel, yLabel, xTicks = [], yTicks = []) {
