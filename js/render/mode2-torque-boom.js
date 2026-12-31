@@ -5,9 +5,9 @@
 
 import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=13';
 import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=13';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=16';
-import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=16';
-import { renderTorqueBoomLab3D } from './pbr-lab-engine.js?v=16';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=17';
+import { solveHingedBoom, evaluateOverhangAt } from '../core/physics-torque-boom.js?v=17';
+import { renderTorqueBoomLab3D } from './pbr-lab-engine.js?v=17';
 
 export function renderMode2TorqueBoom(ctx, rect, state, cam, { isDark = true, compact = false } = {}) {
   const pal = getCleanLabelColors(isDark);
