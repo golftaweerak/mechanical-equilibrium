@@ -5,9 +5,9 @@
 
 import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=13';
 import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=13';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=17';
-import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=17';
-import { renderSlideToppleLab3D } from './pbr-lab-engine.js?v=17';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=18';
+import { evaluateBlockAt } from '../core/physics-slide-topple.js?v=18';
+import { renderSlideToppleLab3D } from './pbr-lab-engine.js?v=18';
 
 export function renderMode4SlideTopple(ctx, rect, state, cam, { isDark = true, compact = false } = {}) {
   const pal = getCleanLabelColors(isDark);
