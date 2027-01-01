@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th" class="dark" data-color-mode="dark" data-sim-category="physics">
+<html lang="th" class="dark" data-color-mode="dark" data-sim-category="physics" data-disable-night-vision="true">
 
 <head>
   <meta charset="utf-8">
@@ -8,11 +8,16 @@
   <meta name="theme-color" content="#060b19">
   <meta name="description" content="ห้องปฏิบัติการจำลองสมดุลกล แรงพบกันและทฤษฎีบทลามี โมเมนต์และคานยึดลวดสลิง บันไดพิงกำแพง และเกณฑ์ไถล vs ล้มคว่ำ พร้อม Diagram และ FBD">
   <title>สมดุลกล — Mechanical Equilibrium Lab</title>
+  <script>
+    if (/[?&]embed=1(?:&|$)/.test(window.location.search)) {
+      document.documentElement.classList.add('gg-embed-mode', 'pl-embed-mode');
+    }
+  </script>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="stylesheet" href="./share/aurora-shell.css?v=13">
   <link rel="stylesheet" href="./share/physics-lab-shell.css?v=13">
-  <link rel="stylesheet" href="styles/main.css?v=18">
+  <link rel="stylesheet" href="styles/main.css?v=19">
 </head>
 
 <body class="pl-stage-view">
@@ -492,7 +497,7 @@
         <button type="button" class="pl-dock-btn" id="meSpeedBtn" title="เปลี่ยนความเร็วภาพช้า">1×</button>
         <button type="button" class="pl-dock-btn" id="meResetBtn">รีเซ็ต</button>
         <button type="button" class="pl-dock-btn pl-quick-toggle" id="meQuickToggleBtn" aria-expanded="false" title="เปิดหรือปิดแถบปรับค่าด่วน">ปรับค่า</button>
-        <span class="pl-dock-status" id="meDockStatus">T1 34.6 N • T2 34.6 N</span>
+        <span class="pl-dock-status" id="meDockStatus">T<sub>1</sub> 34.6 N • T<sub>2</sub> 34.6 N</span>
       </div>
     </div>
 
@@ -508,25 +513,41 @@
         <article class="pl-chart-card">
           <h2>แรงตึงเชือก <span data-latex="T(\theta)">T(θ)</span> เทียบขีดจำกัด <span data-latex="T_{\max}">T<sub>max</sub></span></h2>
           <div class="chart-formula" data-latex="T(\theta) = \frac{mg}{2\sin\theta}\;(\theta_1 = \theta_2 = \theta)">T(θ) = mg / (2 sinθ) (กรณีสมมาตร θ<sub>1</sub> = θ<sub>2</sub> = θ)</div>
-          <p>พื้นที่สีแดงเหนือเส้นประคือโซนเชือกขาด (<span data-latex="T > T_{\max}">T &gt; T<sub>max</sub></span>)</p>
+          <div class="pl-chart-legend">
+            <span class="pl-leg-item" data-leg="violet"><i class="pl-sw"></i>แรงตึงเชือก T(θ)</span>
+            <span class="pl-leg-item" data-leg="rose"><i class="pl-sw is-dash"></i>ขีดเชือกขาด T<sub>max</sub></span>
+            <span class="pl-leg-item" data-leg="cyan"><i class="pl-sw"></i>ค่าปัจจุบัน</span>
+          </div>
           <canvas id="meChartConcurrent" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>ความตึงลวด <span data-latex="T(x)">T(x)</span> และแรงบานพับ <span data-latex="R(x)">R(x)</span></h2>
           <div class="chart-formula" data-latex="T(x) = \frac{m_{\text{คาน}}g(L/2) + Mgx}{L\sin\phi}">T(x) = (m<sub>คาน</sub>gL/2 + Mgx) / (L sinφ)</div>
-          <p>สีม่วง <span data-latex="T(x)">T(x)</span> • สีฟ้า <span data-latex="R(x) = \sqrt{R_x^2 + R_y^2}">R(x)</span> ตามระยะแขวนมวล</p>
+          <div class="pl-chart-legend">
+            <span class="pl-leg-item" data-leg="violet"><i class="pl-sw"></i>ความตึงลวด T(x)</span>
+            <span class="pl-leg-item" data-leg="cyan"><i class="pl-sw"></i>แรงบานพับ R(x)</span>
+          </div>
           <canvas id="meChartBoom" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>แรงเสียดทานบันได <span data-latex="f_s(\theta)">f<sub>s</sub>(θ)</span> เทียบ <span data-latex="f_{s,\max}">f<sub>s,max</sub></span></h2>
           <div class="chart-formula" data-latex="\tan\theta_{\min} = \frac{r_{\mathrm{CM}} - \mu_s\mu_w(1-r_{\mathrm{CM}})}{\mu_s}">tanθ<sub>min</sub> = (r<sub>CM</sub> − μ<sub>s</sub>μ<sub>w</sub>(1 − r<sub>CM</sub>)) / μ<sub>s</sub></div>
-          <p>เส้นประแดงแนวตั้งคือมุมวิกฤต <span data-latex="\theta_{\min}">θ<sub>min</sub></span> ก่อนบันไดไถล</p>
+          <div class="pl-chart-legend">
+            <span class="pl-leg-item" data-leg="orange"><i class="pl-sw"></i>แรงเสียดทาน f<sub>s</sub>(θ)</span>
+            <span class="pl-leg-item" data-leg="emerald"><i class="pl-sw is-dash"></i>ขีดสูงสุด f<sub>s,max</sub></span>
+            <span class="pl-leg-item" data-leg="rose"><i class="pl-sw is-dash"></i>มุมวิกฤต θ<sub>min</sub></span>
+          </div>
           <canvas id="meChartLadder" class="pl-chart-canvas"></canvas>
         </article>
         <article class="pl-chart-card">
           <h2>เส้นแบ่งเขต <span data-latex="P_{\mathrm{slide}}(y)">P<sub>slide</sub>(y)</span> เทียบ <span data-latex="P_{\mathrm{topple}}(y)">P<sub>topple</sub>(y)</span></h2>
           <div class="chart-formula" data-latex="P_{\mathrm{slide}} = \mu_s mg,\quad P_{\mathrm{topple}} = \frac{mgb}{2y}">P<sub>slide</sub> = μ<sub>s</sub>mg , P<sub>topple</sub> = mgb / (2y)</div>
-          <p>ชี้โซนสมดุลอยู่นิ่ง • ไถลก่อน • ล้มคว่ำก่อน พร้อมจุดตัด <span data-latex="y_{\mathrm{crit}}">y<sub>crit</sub></span></p>
+          <div class="pl-chart-legend">
+            <span class="pl-leg-item" data-leg="orange"><i class="pl-sw"></i>เกณฑ์ไถล P<sub>slide</sub></span>
+            <span class="pl-leg-item" data-leg="cyan"><i class="pl-sw"></i>เกณฑ์คว่ำ P<sub>topple</sub>(y)</span>
+            <span class="pl-leg-item" data-leg="emerald"><i class="pl-sw"></i>จุดตัด y<sub>crit</sub></span>
+            <span class="pl-leg-item" data-leg="amber"><i class="pl-sw"></i>สถานะปัจจุบัน</span>
+          </div>
           <canvas id="meChartSlideTopple" class="pl-chart-canvas"></canvas>
         </article>
       </div>
@@ -581,7 +602,7 @@
 
   <script type="module">
     import { initAuroraSidebar, toggleColorMode } from './share/aurora-sidebar.js?v=13';
-    import { initMechanicalEquilibriumApp } from './js/app.js?v=18';
+    import { initMechanicalEquilibriumApp } from './js/app.js?v=19';
     initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMode });
   </script>
   <div class="pl-term-popover" id="meTermPopover" role="dialog" aria-modal="false" hidden>
@@ -589,6 +610,7 @@
       <h4 class="pl-term-popover-title">คำศัพท์</h4>
       <button type="button" class="pl-term-popover-close" aria-label="ปิดคำอธิบาย">&times;</button>
     </div>
+    <div class="pl-term-popover-formula" hidden></div>
     <p class="pl-term-popover-body"></p>
   </div>
   <button type="button" class="pl-touch-orbit-pill" id="meTouchOrbitBtn" aria-pressed="false">แตะเพื่อหมุนมุมกล้อง</button>

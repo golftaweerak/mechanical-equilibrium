@@ -3,35 +3,41 @@
  * Zero institutional abbreviations, zero emojis. Initial DEFAULT_STATE yields 0/8.
  */
 
-import { solveConcurrentForces } from './physics-concurrent.js?v=18';
-import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=18';
-import { solveLadderEquilibrium } from './physics-ladder.js?v=18';
-import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=18';
+import { solveConcurrentForces } from './physics-concurrent.js?v=19';
+import { solveHingedBoom, solveOverhangBeam } from './physics-torque-boom.js?v=19';
+import { solveLadderEquilibrium } from './physics-ladder.js?v=19';
+import { solvePushBlock, solveTiltBlock } from './physics-slide-topple.js?v=19';
 
 export const GLOSSARY_TERMS = {
   LamiTheorem: {
-    title: 'ทฤษฎีบทลามี (Lami\'s Theorem)',
-    body: 'เมื่อวัตถุอยู่ในสมดุลภายใต้แรง 3 แรงที่พบกัน ณ จุดเดียว อัตราส่วนระหว่างขนาดของแต่ละแรงกับค่าไซน์ของมุมตรงข้ามแรงนั้นจะมีค่าเท่ากันเสมอ: T₁/sinα = T₂/sinβ = mg/sinγ'
+    title: "ทฤษฎีบทลามี (Lami's Theorem)",
+    formulaLatex: '\\frac{T_1}{\\sin\\alpha} = \\frac{T_2}{\\sin\\beta} = \\frac{mg}{\\sin\\gamma}',
+    body: 'เมื่อวัตถุอยู่ในสมดุลภายใต้แรง 3 แรงที่พบกัน ณ จุดเดียว อัตราส่วนระหว่างขนาดของแต่ละแรงกับค่าไซน์ของมุมตรงข้ามแรงนั้นจะมีค่าเท่ากันเสมอ'
   },
   TorqueEquilibrium: {
-    title: 'สมดุลต่อการหมุน (Στ = 0)',
-    body: 'วัตถุจะไม่หมุนหรือหมุนด้วยความเร็วเชิงมุมคงที่เมื่อผลรวมของโมเมนต์ทวนเข็มนาฬิกาเท่ากับผลรวมของโมเมนต์ตามเข็มนาฬิกา (Στทวน = Στตาม) รอบจุดหมุนใดๆ'
+    title: 'สมดุลต่อการหมุน',
+    formulaLatex: '\\Sigma\\tau = 0 \\implies \\Sigma\\tau_{\\text{ทวน}} = \\Sigma\\tau_{\\text{ตาม}}',
+    body: 'วัตถุจะไม่หมุนหรือหมุนด้วยความเร็วเชิงมุมคงที่เมื่อผลรวมของโมเมนต์ทวนเข็มนาฬิกาเท่ากับผลรวมของโมเมนต์ตามเข็มนาฬิกา รอบจุดหมุนใดๆ'
   },
   OverhangTipping: {
-    title: 'เงื่อนไขคานเริ่มกระดก (NA = 0)',
-    body: 'เมื่อมีมวลกดที่ส่วนยื่นเลยฐานรองรับ B จนโมเมนต์ปลายยื่นเอาชนะโมเมนต์ถ่วงของน้ำหนักคาน แรงปฏิกิริยาที่ฐานรองรับ A จะลดลงเหลือศูนย์พอดี (NA = 0) และคานเริ่มกระดกรอบจุด B'
+    title: 'เงื่อนไขคานเริ่มกระดก',
+    formulaLatex: 'N_A = 0 \\implies \\Sigma\\tau_B = 0',
+    body: 'เมื่อมีมวลกดที่ส่วนยื่นเลยฐานรองรับ B จนโมเมนต์ปลายยื่นเอาชนะโมเมนต์ถ่วงของน้ำหนักคาน แรงปฏิกิริยาที่ฐานรองรับ A จะลดลงเหลือศูนย์พอดี และคานเริ่มกระดกรอบจุด B'
   },
   LadderFriction: {
-    title: 'มุมวิกฤตบันไดพิงกำแพง (θmin)',
-    body: 'เมื่อวางบันไดเอียงราบลง แรงกดกำแพง Nกำแพง และแรงเสียดทานสถิตที่พื้น fs จะเพิ่มขึ้นเรื่อยๆ จนแตะค่าสูงสุด fs,max = μs·Nพื้น ที่มุมต่ำสุด θmin หากเอียงต่ำกว่านี้บันไดจะเริ่มไถล'
+    title: 'มุมวิกฤตบันไดพิงกำแพง',
+    formulaLatex: 'f_s \\le f_{s,\\max} = \\mu_s N_{\\text{พื้น}},\\; \\tan\\theta_{\\min} = \\frac{r_{\\mathrm{CM}}}{\\mu_s}',
+    body: 'เมื่อวางบันไดเอียงราบลง แรงกดกำแพงและแรงเสียดทานสถิตที่พื้นจะเพิ่มขึ้นเรื่อยๆ จนแตะค่าสูงสุดที่มุมต่ำสุด หากเอียงต่ำกว่านี้บันไดจะเริ่มไถล'
   },
   SlideVsTopple: {
     title: 'เกณฑ์ไถล vs ล้มคว่ำ',
-    body: 'วัตถุจะเกิดสภาวะใดก่อนขึ้นกับค่าแรงหรือมุมที่ถึงขีดจำกัดน้อยกว่า สำหรับแรงผลักแนวระดับเทียบ Pslide = μsmg กับ Ptopple = mgb/(2y) และสำหรับพื้นเอียงเทียบ tanαslide = μs กับ tanαtopple = b/h'
+    formulaLatex: 'P_{\\mathrm{slide}} = \\mu_s mg,\\; P_{\\mathrm{topple}} = \\frac{mgb}{2y}',
+    body: 'วัตถุจะเกิดสภาวะใดก่อนขึ้นกับค่าแรงหรือมุมที่ถึงขีดจำกัดน้อยกว่า สำหรับพื้นเอียงจะเทียบมุมเริ่มไถลกับมุมเริ่มล้มคว่ำตามอัตราส่วนฐานต่อความสูง'
   },
   CenterOfPressure: {
-    title: 'ระยะเลื่อนแรงแนวฉาก (xN)',
-    body: 'เมื่อออกแรงผลักด้านข้างหรือเอียงพื้น ตำแหน่งออกแรงแนวฉาก N จากพื้นจะเลื่อนออกจากจุดกึ่งกลางฐานเป็นระยะ xN เพื่อสร้างโมเมนต์ต้านการล้มคว่ำ เมื่อ xN ชนขอบฐาน (b/2) วัตถุจะเริ่มล้ม'
+    title: 'ระยะเลื่อนแรงแนวฉาก',
+    formulaLatex: 'x_N = \\frac{Py}{mg} \\le \\frac{b}{2}',
+    body: 'เมื่อออกแรงผลักด้านข้างหรือเอียงพื้น ตำแหน่งออกแรงแนวฉาก N จากพื้นจะเลื่อนออกจากจุดกึ่งกลางฐานเป็นระยะ xN เพื่อสร้างโมเมนต์ต้านการล้มคว่ำ เมื่อชนขอบฐาน (b/2) วัตถุจะเริ่มล้ม'
   }
 };
 

@@ -3,10 +3,11 @@
  * Pure Canvas 2D — ZERO roundRect() calls, full numeric X/Y ticks & live marker dots.
  */
 
-import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=18';
-import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=18';
-import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=18';
-import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=18';
+import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=19';
+import { solveHingedBoom, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=19';
+import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=19';
+import { solvePushBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=19';
+import { tokenizeCanvasMath, drawMeMathTokens } from '../core/math-render.js?v=19';
 import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=13';
 
 function drawGridFrame(ctx, w, h, pad, pal, xLabel, yLabel, xTicks = [], yTicks = []) {
@@ -63,10 +64,11 @@ export function renderLiveCharts(state = {}, isDark = true) {
     const yMax = Math.max(curve.tMaxN * 1.45, Math.ceil((curve.mg * 2.2) / 50) * 50);
     const { pw, ph } = drawGridFrame(
       ctx, w, h, pad, pal,
-      'มุมเชือก θ (กรณีสมมาตร θ1 = θ2 = θ)', 'T (N)',
+      '', 'T (N)',
       [{ frac: 0, label: '5°' }, { frac: 0.25, label: '25°' }, { frac: 0.5, label: '45°' }, { frac: 0.75, label: '65°' }, { frac: 1, label: '85°' }],
       [{ frac: 0, label: '0' }, { frac: 0.5, label: `${Math.round(yMax * 0.5)}` }, { frac: 1, label: `${Math.round(yMax)}` }]
     );
+    drawMeMathTokens(ctx, tokenizeCanvasMath('มุมเชือก θ (กรณีสมมาตร θ1 = θ2 = θ)'), pad.l + pw * 0.5, h - 8, pal.muted, 10, '600', 'Sarabun, Kanit, sans-serif', 'center', null);
 
     // Red snap zone above Tmax
     const yTmax = h - pad.b - Math.min(1, curve.tMaxN / yMax) * ph;
@@ -74,9 +76,7 @@ export function renderLiveCharts(state = {}, isDark = true) {
     ctx.fillRect(pad.l, pad.t, pw, Math.max(0, yTmax - pad.t));
     ctx.save(); ctx.strokeStyle = pal.mg; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(pad.l, yTmax); ctx.lineTo(w - pad.r, yTmax); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = pal.mg; ctx.font = '600 9.5px Sarabun, Kanit, sans-serif';
-    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`Tmax = ${curve.tMaxN.toFixed(0)} N`, w - pad.r - 4, yTmax - 3);
+    drawMeMathTokens(ctx, tokenizeCanvasMath(`Tmax = ${curve.tMaxN.toFixed(0)} N`), w - pad.r - 4, yTmax - 8, pal.mg, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'right', null);
 
     // Curve
     ctx.strokeStyle = isDark ? '#c084fc' : '#6d28d9'; ctx.lineWidth = 2.2;
@@ -141,16 +141,6 @@ export function renderLiveCharts(state = {}, isDark = true) {
     ctx.beginPath(); ctx.arc(cx, h - pad.b - (cur.wireT / yMax) * ph, 4.6, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = pal.es;
     ctx.beginPath(); ctx.arc(cx, h - pad.b - (cur.R / yMax) * ph, 4.6, 0, Math.PI * 2); ctx.fill();
-
-    // Direct in-canvas curve legend & scope note
-    ctx.font = '600 9px Sarabun, Kanit, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = isDark ? '#c084fc' : '#6d28d9';
-    ctx.fillText('— T(x) ลวด', pad.l + 6, pad.t + 2);
-    ctx.fillStyle = pal.es;
-    ctx.fillText('— R(x) บานพับ', pad.l + 68, pad.t + 2);
-    ctx.fillStyle = pal.muted; ctx.textAlign = 'right';
-    ctx.fillText('(เฉพาะโหมด 2A)', w - pad.r - 4, pad.t + 2);
   }
 
   // Card 3: Ladder fs(θ) vs fs,max with θmin dashed line
@@ -175,17 +165,13 @@ export function renderLiveCharts(state = {}, isDark = true) {
       ctx.fillRect(pad.l, pad.t, xm - pad.l, ph);
       ctx.save(); ctx.strokeStyle = pal.mg; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(xm, pad.t); ctx.lineTo(xm, h - pad.b); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = pal.mg; ctx.font = '600 9.5px Sarabun, Kanit, sans-serif';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      ctx.fillText(`θmin = ${curve.thetaMinDeg.toFixed(1)}°`, xm + 4, pad.t + 2);
+      drawMeMathTokens(ctx, tokenizeCanvasMath(`θmin = ${curve.thetaMinDeg.toFixed(1)}°`), xm + 4, pad.t + 7, pal.mg, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'left', null);
     }
 
     const yLim = h - pad.b - Math.min(1, curve.fsMax / yMax) * ph;
     ctx.save(); ctx.strokeStyle = pal.ep; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(pad.l, yLim); ctx.lineTo(w - pad.r, yLim); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = pal.ep; ctx.font = '600 9px Sarabun, Kanit, sans-serif';
-    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`fs,max = ${curve.fsMax.toFixed(0)} N${params.wallMuS > 1e-6 ? ' (กำแพงฝืด)' : ''}`, w - pad.r - 4, yLim - 3);
+    drawMeMathTokens(ctx, tokenizeCanvasMath(`fs,max = ${curve.fsMax.toFixed(0)} N${params.wallMuS > 1e-6 ? ' (กำแพงฝืด)' : ''}`), w - pad.r - 4, yLim - 8, pal.ep, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'right', null);
 
     ctx.strokeStyle = pal.f; ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -220,9 +206,7 @@ export function renderLiveCharts(state = {}, isDark = true) {
     const ySlide = h - pad.b - Math.min(1, curve.pSlide / yMax) * ph;
     ctx.strokeStyle = pal.f; ctx.lineWidth = 2.0;
     ctx.beginPath(); ctx.moveTo(pad.l, ySlide); ctx.lineTo(w - pad.r, ySlide); ctx.stroke();
-    ctx.fillStyle = pal.f; ctx.font = '600 9px Sarabun, Kanit, sans-serif';
-    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`Pslide = ${curve.pSlide.toFixed(0)} N`, w - pad.r - 4, ySlide - 3);
+    drawMeMathTokens(ctx, tokenizeCanvasMath(`Pslide = ${curve.pSlide.toFixed(0)} N`), w - pad.r - 4, ySlide - 8, pal.f, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'right', null);
 
     ctx.strokeStyle = pal.es; ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -232,17 +216,23 @@ export function renderLiveCharts(state = {}, isDark = true) {
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     });
     ctx.stroke();
-    ctx.fillStyle = pal.es; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('Ptopple(y)', pad.l + 6, pad.t + 16);
+    drawMeMathTokens(ctx, tokenizeCanvasMath('Ptopple(y)'), pad.l + 6, pad.t + 21, pal.es, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'left', null);
 
-    // Intersection marker ycrit
+    // Intersection marker ycrit (offset below-left in wide-open quadrant clear of Ptopple curve)
     if (curve.yCrit > 0 && curve.yCrit <= curve.heightM) {
       const xc = pad.l + (curve.yCrit / curve.heightM) * pw;
       ctx.fillStyle = pal.ep;
       ctx.beginPath(); ctx.arc(xc, ySlide, 4.4, 0, Math.PI * 2); ctx.fill();
-      ctx.font = '600 9px Sarabun, Kanit, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      ctx.fillText(`ycrit=${curve.yCrit.toFixed(2)}m`, xc, ySlide - 6);
+      const ycLeft = xc - 80 > pad.l;
+      drawMeMathTokens(
+        ctx,
+        tokenizeCanvasMath(`ycrit = ${curve.yCrit.toFixed(2)} m`),
+        ycLeft ? xc - 8 : xc + 8,
+        ySlide + 13,
+        pal.ep, 9.5, '600', 'Sarabun, Kanit, sans-serif',
+        ycLeft ? 'right' : 'left',
+        { color: isDark ? 'rgba(9, 17, 34, 0.90)' : 'rgba(255, 255, 255, 0.92)', width: 3.0 }
+      );
     }
 
     // Region captions

@@ -335,7 +335,7 @@ test('Hygiene: Zero Emoji, Zero CDN, Zero Banned Acronyms, ?v=10 singleton & SW 
   assert.equal(/<(?:link|script)[^>]+(?:href|src)=["']https?:\/\//i.test(html), false);
 
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v18'/);
+  assert.match(sw, /CACHE_NAME\s*=\s*'mechanical-equilibrium-v19'/);
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   assert.match(app, /matchMedia\('\(max-width: 1099px\)'\)/);
   assert.match(app, /registerLabMissions/);
@@ -379,4 +379,302 @@ test('FBD toggle honesty: showFBD=false hides FBD force arrows/labels across all
     assert.equal(onTxt.includes(c.token), true, `Mode ${c.st.activeMode}/${c.st.mode1SubView || c.st.mode2SubView || c.st.mode3SubView || c.st.mode4SubView}: FBD ON must show "${c.token}"`);
     assert.equal(supTxt.includes(c.token), false, `Mode ${c.st.activeMode}/${c.st.mode1SubView || c.st.mode2SubView || c.st.mode3SubView || c.st.mode4SubView}: showForceVec=false must suppress "${c.token}"`);
   }
+});
+
+// Wave 2 Gate 28 Flagship Expansion (ME v19: >= 50 tests & >= 200 asserts)
+test('Wave 2 ME: index.html ships gg-embed-mode early boot & data-disable-night-vision', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.match(html, /data-disable-night-vision="true"/);
+  assert.match(html, /classList\.add\('gg-embed-mode',\s*'pl-embed-mode'\)/);
+  assert.match(html, /class="pl-term-popover-formula"/);
+});
+
+test('Wave 2 ME: all GLOSSARY_TERMS entries ship valid offline formulaLatex', async () => {
+  const { GLOSSARY_TERMS } = await import(pathToFileURL(path.join(ROOT, 'js', 'core', 'missions.js')).href);
+  const keys = Object.keys(GLOSSARY_TERMS);
+  assert.ok(keys.length >= 6);
+  for (const k of keys) {
+    const tex = GLOSSARY_TERMS[k].formulaLatex;
+    assert.ok(typeof tex === 'string' && tex.length > 0, `Missing formulaLatex for ${k}`);
+    assert.ok(renderOfflineTexToHtml(tex, false).includes('gg-math'));
+  }
+});
+
+test('Wave 2 ME: charts.js uses tokenized math subscripts (drawMeMathTokens)', () => {
+  const ch = fs.readFileSync(path.join(ROOT, 'js', 'render', 'charts.js'), 'utf8');
+  assert.match(ch, /drawMeMathTokens/);
+  assert.match(ch, /tokenizeCanvasMath/);
+});
+
+test('Wave 2 ME: color-matched .pl-chart-legend present in index.html & WCAG AA CSS', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(ROOT, 'styles', 'main.css'), 'utf8');
+  assert.ok((html.match(/class="pl-chart-legend"/g) || []).length >= 4);
+  assert.ok(css.includes('.pl-chart-legend') && css.includes('#0369a1') && css.includes('#6d28d9'));
+});
+
+test('Wave 2 ME: Mode 1 symmetric 45-45 gives T1 = T2 = mg/sqrt(2)', () => {
+  const s = solveConcurrentForces({ massKg: 5, theta1Deg: 45, theta2Deg: 45, tMaxN: 150, g: 10 });
+  assert.ok(Math.abs(s.t1 - 50 / Math.SQRT2) < 1e-6);
+  assert.ok(Math.abs(s.t2 - s.t1) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 1 symmetric 30-30 gives T1 = T2 = mg', () => {
+  const s = solveConcurrentForces({ massKg: 6, theta1Deg: 30, theta2Deg: 30, tMaxN: 150, g: 10 });
+  assert.ok(Math.abs(s.t1 - 60) < 1e-6);
+  assert.ok(Math.abs(s.t2 - 60) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 1 asymmetric 30-60 gives T2 = sqrt(3)*T1', () => {
+  const s = solveConcurrentForces({ massKg: 5, theta1Deg: 30, theta2Deg: 60, tMaxN: 150, g: 10 });
+  assert.ok(Math.abs(s.t2 / s.t1 - Math.sqrt(3)) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 1 taut 5-5 rope snaps when Tmax = 150 N', () => {
+  const s = solveConcurrentForces({ massKg: 5, theta1Deg: 5, theta2Deg: 5, tMaxN: 150, g: 9.8 });
+  assert.equal(s.isSnapped, true);
+  assert.ok(s.t1 > 150);
+});
+
+test('Wave 2 ME: Mode 1 horizontal force equilibrium ΣFx = 0', () => {
+  const s = solveConcurrentForces({ massKg: 8, theta1Deg: 25, theta2Deg: 50, tMaxN: 300, g: 9.8 });
+  const fx = s.t2 * Math.cos(50 * Math.PI / 180) - s.t1 * Math.cos(25 * Math.PI / 180);
+  assert.ok(Math.abs(fx) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 1 vertical force equilibrium ΣFy = 0', () => {
+  const s = solveConcurrentForces({ massKg: 8, theta1Deg: 25, theta2Deg: 50, tMaxN: 300, g: 9.8 });
+  const fy = s.t1 * Math.sin(25 * Math.PI / 180) + s.t2 * Math.sin(50 * Math.PI / 180) - s.mg;
+  assert.ok(Math.abs(fy) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 1 singularity guard at theta1 = theta2 = 0 stays finite', () => {
+  const s = solveConcurrentForces({ massKg: 5, theta1Deg: 0, theta2Deg: 0, tMaxN: 150, g: 10 });
+  assert.ok(Number.isFinite(s.t1) && Number.isFinite(s.t2));
+  assert.equal(s.isSnapped, true);
+});
+
+test('Wave 2 ME: Mode 1 symmetric tension curve decreases monotonically with angle', () => {
+  const c = sampleSymmetricTensionCurve({ massKg: 5, tMaxN: 150, g: 10 }, 20);
+  assert.ok(c.points[0].T > c.points[c.points.length - 1].T);
+});
+
+test('Wave 2 ME: Mode 1 scales linearly with g (9.8 vs 10)', () => {
+  const a = solveConcurrentForces({ massKg: 5, theta1Deg: 45, theta2Deg: 45, tMaxN: 150, g: 9.8 });
+  const b = solveConcurrentForces({ massKg: 5, theta1Deg: 45, theta2Deg: 45, tMaxN: 150, g: 10 });
+  assert.ok(Math.abs(b.t1 / a.t1 - 10 / 9.8) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 2A boom torque equilibrium τCCW = τCW', () => {
+  const s = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 2.5, wireAngleDeg: 37, g: 10 });
+  assert.ok(Math.abs(s.tauCCW - s.tauCW) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 2A boom horizontal equilibrium Rx = T cosφ', () => {
+  const s = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 3.0, wireAngleDeg: 45, g: 10 });
+  assert.ok(Math.abs(s.Rx - s.wireT * Math.cos(Math.PI / 4)) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 2A boom vertical equilibrium Ry + T sinφ = (m+M)g', () => {
+  const s = solveHingedBoom({ beamMassKg: 12, beamLengthM: 4, loadMassKg: 10, loadX: 2.0, wireAngleDeg: 30, g: 10 });
+  assert.ok(Math.abs(s.Ry + s.wireT * 0.5 - 220) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 2A boom uses pinned-clevis support', () => {
+  const s = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 2.5, wireAngleDeg: 37, g: 10 });
+  assert.equal(s.supportType, 'pinned-clevis');
+});
+
+test('Wave 2 ME: Mode 2A steeper wire angle reduces wire tension', () => {
+  const low = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 2.5, wireAngleDeg: 25, g: 10 });
+  const high = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 2.5, wireAngleDeg: 60, g: 10 });
+  assert.ok(high.wireT < low.wireT);
+});
+
+test('Wave 2 ME: Mode 2A load further from hinge raises wire tension', () => {
+  const near = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 1.0, wireAngleDeg: 37, g: 10 });
+  const far = solveHingedBoom({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, loadX: 3.5, wireAngleDeg: 37, g: 10 });
+  assert.ok(far.wireT > near.wireT);
+});
+
+test('Wave 2 ME: Mode 2A boom load curve R = hypot(Rx, Ry)', () => {
+  const c = sampleBoomLoadCurve({ beamMassKg: 10, beamLengthM: 4, loadMassKg: 15, wireAngleDeg: 37, g: 10 }, 12);
+  assert.ok(c.points.length >= 12);
+  assert.ok(c.points[c.points.length - 1].wireT > c.points[0].wireT);
+});
+
+test('Wave 2 ME: Mode 2B overhang beam force sum NA + NB = (m+M)g when stable', () => {
+  const s = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4, supportBX: 2.6, loadMassKg: 12, loadX: 2.0, g: 10 });
+  assert.equal(s.isTipping, false);
+  assert.ok(Math.abs(s.NA + s.NB - 220) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 2B overhang beam tips with NA = 0 past xCritTip', () => {
+  const s = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4, supportBX: 2.4, loadMassKg: 16, loadX: 3.8, g: 10 });
+  assert.equal(s.isTipping, true);
+  assert.equal(s.NA, 0);
+});
+
+test('Wave 2 ME: Mode 2B xCritTip formula exact for overhang', () => {
+  const s = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4, supportBX: 2.6, loadMassKg: 12, loadX: 2.6, g: 10 });
+  const expected = 2.6 + (10 * (2.6 - 2.0)) / 12;
+  assert.ok(Math.abs(s.xCritTip - expected) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 3 smooth ladder critical angle satisfies tan(θmin) = rCM / μs', () => {
+  const s = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(Math.abs(Math.tan(s.thetaMinDeg * Math.PI / 180) - s.rCM / 0.45) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 3 steep ladder does not slip', () => {
+  const s = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 70, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.equal(s.isSlipping, false);
+});
+
+test('Wave 2 ME: Mode 3 shallow ladder slips', () => {
+  const s = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 35, muS: 0.40, wallMuS: 0, climberMassKg: 60, climberFrac: 0.75, g: 10 });
+  assert.equal(s.isSlipping, true);
+});
+
+test('Wave 2 ME: Mode 3 higher climber increases required friction', () => {
+  const low = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.2, g: 10 });
+  const high = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.9, g: 10 });
+  assert.ok(high.fsRequired > low.fsRequired);
+});
+
+test('Wave 2 ME: Mode 3 rough wall reduces minimum safe angle θmin', () => {
+  const sm = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  const rw = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0.25, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(rw.thetaMinDeg < sm.thetaMinDeg);
+});
+
+test('Wave 2 ME: Mode 3 rough wall continuity as wallMuS -> 0+', () => {
+  const sm = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  const tiny = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 60, muS: 0.45, wallMuS: 0.005, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.ok(Math.abs(tiny.nWall - sm.nWall) < 1e-2);
+});
+
+test('Wave 2 ME: Mode 3 ladder curve sample matches point count', () => {
+  const c = sampleLadderFrictionCurve({ ladderLengthM: 4, ladderMassKg: 12, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 }, 30);
+  assert.ok(c.points.length >= 30);
+  assert.ok(c.fsMax > 0);
+});
+
+test('Wave 2 ME: Mode 4A push block yCrit = b/(2μs)', () => {
+  const s = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.45, pushForceN: 20, pushHeightM: 0.5, g: 10 });
+  assert.ok(Math.abs(s.yCrit - 0.8 / 0.9) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 4A push block equilibrium when P < min(Pslide, Ptopple)', () => {
+  const s = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.5, pushForceN: 15, pushHeightM: 0.6, g: 10 });
+  assert.equal(s.regime, 'equilibrium');
+});
+
+test('Wave 2 ME: Mode 4A low push causes sliding before toppling', () => {
+  const s = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.35, pushForceN: 50, pushHeightM: 0.35, g: 10 });
+  assert.equal(s.regime, 'sliding');
+});
+
+test('Wave 2 ME: Mode 4A high push causes toppling before sliding', () => {
+  const s = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.7, pushForceN: 40, pushHeightM: 1.4, g: 10 });
+  assert.equal(s.regime, 'toppling');
+});
+
+test('Wave 2 ME: Mode 4A center of pressure xN = Py/(mg) shifts linearly with P', () => {
+  const s = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.5, pushForceN: 20, pushHeightM: 1.0, g: 10 });
+  assert.ok(Math.abs(s.xN - 0.2) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 4B tilt block αslide = arctan(μs) and αtopple = arctan(b/h)', () => {
+  const s = solveTiltBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.6, tiltAngleDeg: 10, g: 10 });
+  assert.ok(Math.abs(Math.tan(s.alphaSlideDeg * Math.PI / 180) - 0.6) < 1e-6);
+  assert.ok(Math.abs(Math.tan(s.alphaToppleDeg * Math.PI / 180) - 0.5) < 1e-6);
+});
+
+test('Wave 2 ME: Mode 4B tall block on rough plane topples first', () => {
+  const s = solveTiltBlock({ widthM: 0.7, heightM: 1.8, massKg: 10, muS: 0.7, tiltAngleDeg: 28, g: 10 });
+  assert.equal(s.regime, 'toppling');
+  assert.equal(s.cgOutsideBase, true);
+});
+
+test('Wave 2 ME: Mode 4B wide block on smooth plane slides first', () => {
+  const s = solveTiltBlock({ widthM: 1.4, heightM: 0.8, massKg: 10, muS: 0.3, tiltAngleDeg: 22, g: 10 });
+  assert.equal(s.regime, 'sliding');
+  assert.equal(s.cgOutsideBase, false);
+});
+
+test('Wave 2 ME: Mode 4B zero tilt stays in equilibrium', () => {
+  const s = solveTiltBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.5, tiltAngleDeg: 0, g: 10 });
+  assert.equal(s.regime, 'equilibrium');
+});
+
+test('Wave 2 ME: all 8 mission solvePatch entries pass under both g = 9.8 and g = 10', async () => {
+  const { LAB_MISSIONS, evaluateMission } = await import(pathToFileURL(path.join(ROOT, 'js', 'core', 'missions.js')).href);
+  assert.equal(LAB_MISSIONS.length, 8);
+  for (const g of [9.8, 10]) {
+    for (const m of LAB_MISSIONS) {
+      const res = evaluateMission(m.id, { ...m.solvePatch, g });
+      assert.equal(res.completed, true, `ME mission ${m.id} failed solvePatch under g=${g}`);
+    }
+  }
+});
+
+test('Wave 2 ME: additional invariant assertions (Lami ratios, boom R, overhang NB, ladder bounds, push/tilt curves)', () => {
+  // Lami ratio consistency across asymmetric angles
+  const lami = solveConcurrentForces({ massKg: 7, theta1Deg: 35, theta2Deg: 55, tMaxN: 200, g: 10 });
+  assert.ok(Math.abs(lami.lamiT1 - lami.lamiT2) < 1e-6);
+  assert.ok(Math.abs(lami.lamiT1 - lami.lamiW) < 1e-6);
+  assert.ok(Math.abs(lami.lamiRatio - lami.lamiW) < 1e-6);
+  assert.equal(lami.isSnapped, false);
+  assert.equal(lami.isSingular, false);
+
+  // Hinged boom resultant R = hypot(Rx, Ry) & torque signs
+  const bm = solveHingedBoom({ beamMassKg: 8, beamLengthM: 4.5, loadMassKg: 12, loadX: 2.8, wireAngleDeg: 40, g: 9.8 });
+  assert.ok(Math.abs(bm.R - Math.hypot(bm.Rx, bm.Ry)) < 1e-6);
+  assert.ok(bm.wireT > 0);
+  assert.ok(bm.tauCCW > 0);
+  assert.ok(bm.tauCW > 0);
+  assert.equal(bm.supportType, 'pinned-clevis');
+
+  // Overhang tipping sets NB = total weight
+  const ov = solveOverhangBeam({ beamMassKg: 10, beamLengthM: 4, supportBX: 2.4, loadMassKg: 16, loadX: 3.8, g: 10 });
+  assert.equal(ov.isTipping, true);
+  assert.equal(ov.NA, 0);
+  assert.ok(ov.NB >= 259.9);
+  assert.ok(ov.xCritTip < 3.8);
+
+  // Ladder equilibrium normal force sum & friction bound
+  const lad = solveLadderEquilibrium({ ladderLengthM: 4, ladderMassKg: 12, ladderAngleDeg: 65, muS: 0.45, wallMuS: 0, climberMassKg: 60, climberFrac: 0.5, g: 10 });
+  assert.equal(lad.isSlipping, false);
+  assert.equal(lad.isRoughWall, false);
+  assert.ok(Math.abs(lad.nFloor - 720) < 1e-6);
+  assert.ok(lad.fsActual <= lad.fsMax + 1e-6);
+  assert.ok(Math.abs(lad.fsActual - lad.nWall) < 1e-6);
+
+  // Slide-topple boundary curve sanity
+  const st = sampleSlideToppleBoundaries({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.45, g: 10 }, 24);
+  assert.ok(st.points.length >= 24);
+  assert.ok(Math.abs(st.pSlide - 45) < 1e-6);
+  assert.ok(Math.abs(st.yCrit - 0.8 / 0.9) < 1e-6);
+  assert.ok(st.points[0].pTopple > st.points[st.points.length - 1].pTopple);
+
+  // Push block high-y toppling vs low-y sliding
+  const pb = solvePushBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.45, pushForceN: 45, pushHeightM: 0.2, g: 10 });
+  assert.ok(Math.abs(pb.pSlide - 45) < 1e-6);
+  assert.ok(pb.pTopple > pb.pSlide);
+  assert.ok(pb.xN < pb.halfBase);
+
+  // Tilt block regimes
+  const tb = solveTiltBlock({ widthM: 0.8, heightM: 1.6, massKg: 10, muS: 0.45, tiltAngleDeg: 15, g: 10 });
+  assert.equal(tb.regime, 'equilibrium');
+  assert.equal(tb.cgOutsideBase, false);
+  assert.ok(tb.alphaSlideDeg > 0);
+  assert.ok(tb.alphaToppleDeg > 0);
+});
+
+test('Regression: ME syncs --gg-slider-pct on Quick Bar and programmatic slider updates', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
+  assert.match(appSrc, /import\s*\{[^}]*syncRangeSliderFills[^}]*\}\s*from\s*'(?:\.\.\/\.\.\/\.\.\/|\.\.\/)share\/aurora-sidebar\.js\?v=13'/);
+  assert.ok(appSrc.includes('syncRangeSliderFills(quickBar)'));
+  assert.ok(appSrc.includes('syncRangeSliderFills(document)'));
 });

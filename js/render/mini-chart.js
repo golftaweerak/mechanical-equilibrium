@@ -4,11 +4,11 @@
  * Pure Canvas 2D — ZERO roundRect() calls.
  */
 
-import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=18';
-import { solveHingedBoom, solveOverhangBeam, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=18';
-import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=18';
-import { solvePushBlock, solveTiltBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=18';
-import { tokenizeCanvasMath, drawMeMathTokens } from '../core/math-render.js?v=18';
+import { solveConcurrentForces, sampleSymmetricTensionCurve } from '../core/physics-concurrent.js?v=19';
+import { solveHingedBoom, solveOverhangBeam, sampleBoomLoadCurve } from '../core/physics-torque-boom.js?v=19';
+import { solveLadderEquilibrium, sampleLadderFrictionCurve } from '../core/physics-ladder.js?v=19';
+import { solvePushBlock, solveTiltBlock, sampleSlideToppleBoundaries } from '../core/physics-slide-topple.js?v=19';
+import { tokenizeCanvasMath, drawMeMathTokens } from '../core/math-render.js?v=19';
 import { prepChartCanvas, getChartPalette } from '../../share/physics-charts-core.js?v=13';
 
 export function computeBarSnapshot(state = {}) {
@@ -97,11 +97,7 @@ export function renderEquilibriumBarsOnCanvas(ctx, w, h, state = {}, isDark = tr
   const pw = Math.max(80, w - padL - padR);
   const ph = Math.max(40, h - padT - padB);
 
-  ctx.fillStyle = c.muted;
-  ctx.font = `600 ${compact ? 9 : 10.5}px Sarabun, Kanit, sans-serif`;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(snap.title, padL, 5);
+  drawMeMathTokens(ctx, tokenizeCanvasMath(snap.title), padL, compact ? 10 : 11, c.muted, compact ? 9 : 10.5, '600', 'Sarabun, Kanit, sans-serif', 'left', null);
 
   const maxData = Math.max(1, snap.refVal || 0, ...snap.bars.map((b) => b.val));
   const maxVal = maxData * 1.24;
@@ -148,8 +144,7 @@ function renderMiniCurve(ctx, w, h, state, isDark) {
   ctx.strokeStyle = c.axis; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, h - pad.b); ctx.lineTo(w - pad.r, h - pad.b); ctx.stroke();
   const title = (t) => {
-    ctx.fillStyle = c.muted; ctx.font = '600 9.5px Sarabun, Kanit, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(t, 8, 4);
+    drawMeMathTokens(ctx, tokenizeCanvasMath(t), 8, 9.5, c.muted, 9.5, '600', 'Sarabun, Kanit, sans-serif', 'left', null);
   };
 
   const drawTicks = (xMinL, xMaxL, yMaxL) => {

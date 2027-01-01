@@ -5,18 +5,18 @@
  * Clean White 2x PNG Export, Quiz Embed Bridge & Offline PWA.
  */
 
-import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=18';
-import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=18';
-import { solveLadderEquilibrium } from './core/physics-ladder.js?v=18';
-import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=18';
-import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=18';
-import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=18';
-import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=18';
+import { CONCURRENT_PRESETS, solveConcurrentForces } from './core/physics-concurrent.js?v=19';
+import { solveHingedBoom, solveOverhangBeam } from './core/physics-torque-boom.js?v=19';
+import { solveLadderEquilibrium } from './core/physics-ladder.js?v=19';
+import { solvePushBlock, solveTiltBlock } from './core/physics-slide-topple.js?v=19';
+import { QUICK_SCENARIOS, ME_BRIDGE_SCHEMA, getActiveParamSubview, computeDynamicMechanismSummary } from './core/scenarios.js?v=19';
+import { LAB_MISSIONS, GLOSSARY_TERMS, canUnlockMissionSolve, evaluateMission } from './core/missions.js?v=19';
+import { renderOfflineStaticMath, renderOfflineMixedHtml, renderOfflineTexToHtml } from './core/math-render.js?v=19';
 import { drawStaticBackdrop, getDefaultPhysicsLayers } from '../share/realworld/physics-lab-core.js?v=13';
 import { G_DEFAULT } from '../share/realworld/physics-solvers.js?v=13';
 import { parseSimBridgeParams } from '../share/sim-bridge.js?v=13';
 import { attachSharedLabControls, initPhysicsGoldenUx, syncCameraHintTip } from '../share/physics-lab-shell.js?v=13';
-import { applyExternalThemeSync } from '../share/aurora-sidebar.js?v=13';
+import { applyExternalThemeSync, syncRangeSliderFills } from '../share/aurora-sidebar.js?v=13';
 import {
   registerLabMissions,
   recordMissionComplete,
@@ -26,14 +26,14 @@ import {
   recordSimInteract,
   bindSimInteractListeners
 } from '../share/sim-gamification.js?v=13';
-import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=18';
-import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=18';
-import { renderMode3Ladder } from './render/mode3-ladder.js?v=18';
-import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=18';
-import { renderModeDiagram2D } from './render/diagram-2d.js?v=18';
-import { renderMiniChart } from './render/mini-chart.js?v=18';
-import { renderLiveCharts } from './render/charts.js?v=18';
-import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=18';
+import { renderMode1Concurrent, drawLamiRatioStrip } from './render/mode1-concurrent.js?v=19';
+import { renderMode2TorqueBoom } from './render/mode2-torque-boom.js?v=19';
+import { renderMode3Ladder } from './render/mode3-ladder.js?v=19';
+import { renderMode4SlideTopple } from './render/mode4-slide-topple.js?v=19';
+import { renderModeDiagram2D } from './render/diagram-2d.js?v=19';
+import { renderMiniChart } from './render/mini-chart.js?v=19';
+import { renderLiveCharts } from './render/charts.js?v=19';
+import { disposeEquilibriumLab3D } from './render/pbr-lab-engine.js?v=19';
 import { resetCanvasOverlayRects, drawCleanLabel, getCleanLabelColors } from '../share/canvas-labels.js?v=13';
 
 const TIP_KEY = 'me_tip_dismissed_v1';
@@ -190,6 +190,26 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
       }
     }
   });
+
+  // Render glossary formulaLatex in capture phase BEFORE initPhysicsGoldenUx positions popover
+  const meTermFormulaEl = document.querySelector('#meTermPopover .pl-term-popover-formula');
+  const syncMeTermFormula = (e) => {
+    if (!meTermFormulaEl) return;
+    if ((e.type === 'pointerover' || e.type === 'focusin') && document.querySelector('[data-term].is-pinned')) return;
+    const trig = e.target?.closest?.('[data-term]');
+    if (!trig) return;
+    const entry = GLOSSARY_TERMS[trig.getAttribute('data-term')];
+    if (entry?.formulaLatex) {
+      meTermFormulaEl.innerHTML = renderOfflineTexToHtml(entry.formulaLatex, false);
+      meTermFormulaEl.hidden = false;
+    } else {
+      meTermFormulaEl.textContent = '';
+      meTermFormulaEl.hidden = true;
+    }
+  };
+  document.addEventListener('pointerover', syncMeTermFormula, true);
+  document.addEventListener('focusin', syncMeTermFormula, true);
+  document.addEventListener('click', syncMeTermFormula, true);
 
   const syncAdvancedBadgesFromState = () => {
     const d = (k) => Math.abs(Number(state[k]) - Number(DEFAULT_STATE[k])) > 1e-4 ? 1 : 0;
@@ -583,6 +603,7 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
 
     if (speedBtn) speedBtn.textContent = `${SPEEDS[state.speedIdx]}×`;
     playBtn?.classList.toggle('is-playing', state.playing);
+    syncRangeSliderFills(document);
   }
 
   function renderQuickControls() {
@@ -598,22 +619,22 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
     const sv = getActiveParamSubview(state);
     const slider = (key, label, min, max, step, val, unit = '') => (
       `<div class="pl-quick-slider"><label for="qq_${key}">${label}</label>` +
-      `<input id="qq_${key}" type="range" aria-label="${label}" data-qq-key="${key}" min="${min}" max="${max}" step="${step}" value="${val}">` +
+      `<input id="qq_${key}" type="range" aria-label="${label.replace(/<[^>]+>/g, '')}" data-qq-key="${key}" min="${min}" max="${max}" step="${step}" value="${val}">` +
       `<span class="pl-quick-val" id="qqv_${key}">${Number(val).toFixed(step < 0.1 ? 2 : (step < 1 ? 1 : 0))}${unit}</span></div>`
     );
     let html = '';
     if (sv === '1A' || sv === '1B') {
-      html = slider('theta1Deg', 'θ1', 0, 85, 1, state.theta1Deg, '°') + slider('theta2Deg', 'θ2', 0, 85, 1, state.theta2Deg, '°');
+      html = slider('theta1Deg', 'θ<sub>1</sub>', 0, 85, 1, state.theta1Deg, '°') + slider('theta2Deg', 'θ<sub>2</sub>', 0, 85, 1, state.theta2Deg, '°');
     } else if (sv === '2A') {
       html = slider('boomLoadX', 'ระยะ x', 0.2, state.beamLengthM, 0.1, state.boomLoadX, ' m') + slider('wireAngleDeg', 'มุม φ', 15, 75, 1, state.wireAngleDeg, '°');
     } else if (sv === '2B') {
       html = slider('overhangLoadX', 'ตำแหน่ง x', 0, state.beamLengthM, 0.1, state.overhangLoadX, ' m') + slider('supportBX', 'จุด B', 1.4, Math.max(1.5, state.beamLengthM - 0.5), 0.1, state.supportBX, ' m');
     } else if (sv === '3A') {
-      html = slider('ladderAngleDeg', 'มุม θ', 20, 82, 1, state.ladderAngleDeg, '°') + slider('ladderMuS', 'μs', 0.1, 1.0, 0.05, state.ladderMuS);
+      html = slider('ladderAngleDeg', 'มุม θ', 20, 82, 1, state.ladderAngleDeg, '°') + slider('ladderMuS', 'μ<sub>s</sub>', 0.1, 1.0, 0.05, state.ladderMuS);
     } else if (sv === '4A') {
       html = slider('pushForceN', 'แรง P', 0, 120, 1, state.pushForceN, ' N') + slider('pushHeightM', 'สูง y', 0.1, state.blockHeightM, 0.05, state.pushHeightM, ' m');
     } else {
-      html = slider('tiltAngleDeg', 'มุม α', 0, 55, 1, state.tiltAngleDeg, '°') + slider('blockMuS', 'μs', 0.1, 1.0, 0.05, state.blockMuS);
+      html = slider('tiltAngleDeg', 'มุม α', 0, 55, 1, state.tiltAngleDeg, '°') + slider('blockMuS', 'μ<sub>s</sub>', 0.1, 1.0, 0.05, state.blockMuS);
     }
     quickBar.innerHTML = html + `<div class="pl-quick-row"><button type="button" class="pl-quick-sheet-btn" data-qq-open-sheet="1">ปรับค่าทั้งหมด</button></div>`;
     quickBar.querySelector('[data-qq-open-sheet]')?.addEventListener('click', () => goldenUx.openBottomSheet());
@@ -633,6 +654,7 @@ export function initMechanicalEquilibriumApp({ initAuroraSidebar, toggleColorMod
         drawCurrent();
       });
     });
+    syncRangeSliderFills(quickBar);
   }
 
   function updateHudAndReadouts() {
