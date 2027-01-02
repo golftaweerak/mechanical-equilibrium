@@ -5,9 +5,9 @@
 
 import { drawCleanLabel, flushCleanLabels, getCleanLabelColors } from '../../share/canvas-labels.js?v=13';
 import { getTikzPalette, drawProjectedVectorSet } from '../../share/realworld/tikz-diagram-core.js?v=13';
-import { makeCanvasMathOpts } from '../core/math-render.js?v=20';
-import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=20';
-import { renderConcurrentLab3D } from './pbr-lab-engine.js?v=20';
+import { makeCanvasMathOpts } from '../core/math-render.js?v=21';
+import { evaluateConcurrentAt } from '../core/physics-concurrent.js?v=21';
+import { renderConcurrentLab3D } from './pbr-lab-engine.js?v=21';
 
 export function drawLamiRatioStrip(ctx, rect, sol, { isDark = true, pal = getCleanLabelColors(isDark), compact = false } = {}) {
   ctx.save();
